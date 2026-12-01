@@ -1,0 +1,1542 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>记账本 · 主页与搜索原型</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: #EDEFF3;
+    color: #17191C;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* ---------- 页面 ---------- */
+  .stage { max-width: 1160px; margin: 0 auto; padding: 44px 28px 68px; }
+  .page-head {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    gap: 24px; margin-bottom: 36px; flex-wrap: wrap;
+  }
+  .eyebrow {
+    font-size: 11px; font-weight: 600; letter-spacing: .14em;
+    color: #6B7280; margin-bottom: 8px;
+  }
+  .page-head h1 {
+    margin: 0 0 8px; font-size: 28px; font-weight: 700; letter-spacing: -0.02em;
+  }
+  .page-head p { margin: 0; font-size: 13px; color: #6B7280; line-height: 1.7; max-width: 660px; }
+  .head-tools { display: flex; align-items: center; gap: 10px; flex: none; }
+  .theme-seg {
+    display: flex; background: #fff; border: 1px solid #D9DCE2;
+    border-radius: 10px; padding: 3px; gap: 2px;
+  }
+  .theme-seg button {
+    height: 30px; padding: 0 13px; border: none; border-radius: 7px;
+    background: transparent; color: #5B6068; font-size: 12px; font-weight: 500;
+    font-family: inherit; cursor: pointer; transition: background .18s, color .18s;
+  }
+  .theme-seg button.active { background: #17191C; color: #fff; }
+  .demo-btn {
+    height: 38px; padding: 0 18px; border: none; border-radius: 10px;
+    background: #4F6BFF; color: #fff; font-size: 13px; font-weight: 600;
+    font-family: inherit; cursor: pointer; transition: background .18s, transform .15s;
+  }
+  .demo-btn:hover { background: #3D57E8; }
+  .demo-btn:active { transform: scale(.97); }
+
+  .row { display: flex; gap: 52px; align-items: flex-start; flex-wrap: wrap; }
+  .phone-col { flex: none; }
+
+  /* ---------- 手机框 ---------- */
+  .phone {
+    --bg: #F5F6F8; --surface: #FFFFFF; --text: #17191C; --sub: #8B9199;
+    --line: #E8EAED; --accent: #4F6BFF; --accent-strong: #3D57E8;
+    --accent-soft: #EDF0FF; --warn: #E5484D; --warn-soft: #FDECEC;
+    --chrome: rgba(0, 0, 0, .34); --btn-text: #FFFFFF;
+    position: relative;
+    width: 376px; height: 816px;
+    border: 8px solid #15171A;
+    border-radius: 42px;
+    box-shadow: 0 0 0 2px #2C2F34, 0 24px 60px rgba(15, 17, 21, .22);
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 13px;
+    transition: background .25s, color .25s;
+  }
+  .phone[data-theme="dark"] {
+    --bg: #0F1115; --surface: #181B20; --text: #E6E8EB; --sub: #8B9199;
+    --line: #262A31; --accent: #6B85FF; --accent-strong: #85A0FF;
+    --accent-soft: #1B2340; --warn: #FF6369; --warn-soft: #3A1F22;
+    --chrome: rgba(255, 255, 255, .38); --btn-text: #0B0D10;
+  }
+
+  .statusbar {
+    position: absolute; top: 0; left: 0; right: 0; height: 30px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 20px; font-size: 11px; font-weight: 600; color: var(--text);
+    z-index: 6; pointer-events: none;
+  }
+  .statusbar .icons { display: flex; align-items: center; gap: 4px; }
+  .statusbar svg { display: block; }
+  .punch {
+    position: absolute; top: 8px; left: 50%; width: 11px; height: 11px;
+    transform: translateX(-50%); background: #000; border-radius: 50%; z-index: 7;
+  }
+  .phone[data-theme="dark"] .punch { box-shadow: 0 0 0 1px rgba(255,255,255,.12); }
+
+  .screen {
+    position: absolute; top: 30px; left: 0; right: 0; bottom: 18px;
+    overflow: hidden; background: var(--bg); color: var(--text);
+    transition: background .25s;
+  }
+  .navbar {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 18px;
+    display: grid; place-items: center; z-index: 4;
+  }
+  .navbar i { width: 84px; height: 4px; border-radius: 999px; background: var(--chrome); }
+
+  /* ---------- 通用 ---------- */
+  .hidden { display: none !important; }
+  .icon-btn {
+    width: 30px; height: 30px; display: grid; place-items: center;
+    border: none; background: transparent; color: var(--sub);
+    border-radius: 8px; padding: 0; cursor: pointer; flex: none;
+    transition: background .16s, color .16s;
+  }
+  .icon-btn:hover { background: var(--surface); color: var(--text); }
+  .icon-btn.arrow { width: 28px; height: 28px; }
+  .icon-btn svg { display: block; }
+  .bar {
+    height: 6px; margin-top: 9px; border-radius: 99px;
+    background: var(--line); overflow: hidden;
+  }
+  .bar i {
+    display: block; height: 100%; border-radius: 99px;
+    background: var(--accent); transition: width .35s;
+  }
+  .bar i.over { background: var(--warn); }
+  .del-x {
+    width: 22px; height: 22px; margin-left: 4px; padding: 0;
+    display: grid; place-items: center; border: none; background: transparent;
+    color: var(--sub); cursor: pointer; border-radius: 6px;
+  }
+  .today-list, .dd-list, .s-list {
+    scrollbar-width: none; -ms-overflow-style: none;
+  }
+  .today-list::-webkit-scrollbar,
+  .dd-list::-webkit-scrollbar,
+  .s-list::-webkit-scrollbar { display: none; }
+
+  /* ---------- 主页 ---------- */
+  .today {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    padding: 4px 16px 6px;
+  }
+  .t-head { display: flex; align-items: center; height: 38px; flex: none; }
+  .t-date { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
+  .t-week { margin-left: 5px; font-size: 13px; color: var(--sub); }
+  .t-actions { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+
+  .today-row {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    gap: 12px; margin-top: 8px; flex: none;
+  }
+  .tcol { min-width: 0; }
+  .tcol .cap { font-size: 11px; color: var(--sub); }
+  .big-money {
+    margin-top: 2px; font-size: 30px; font-weight: 700;
+    letter-spacing: -0.02em; line-height: 1.15; white-space: nowrap;
+    font-variant-numeric: tabular-nums; transition: color .2s;
+  }
+  .tcol.right { text-align: right; }
+  .tcol.right .big-money { font-size: 28px; font-weight: 600; letter-spacing: -0.015em; }
+  .big-money.warn { color: var(--warn); }
+  .big-money.amber { color: #C2740B; }
+  .phone[data-theme="dark"] .big-money.amber { color: #F0A64A; }
+
+  .card {
+    margin-top: 10px; padding: 10px 12px 12px;
+    background: var(--surface); border-radius: 12px; flex: none;
+  }
+  .budget-row {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 12px; color: var(--sub);
+  }
+  .budget-row .val {
+    display: flex; align-items: baseline; gap: 4px;
+    white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+  .budget-row b { font-weight: 600; color: var(--text); }
+  .budget-row em { font-style: normal; color: var(--sub); }
+  .pill {
+    margin-left: 3px; padding: 1px 6px; border-radius: 999px;
+    font-size: 10px; font-weight: 600; line-height: 1.55;
+    background: var(--accent-soft); color: var(--accent);
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .pill.over { background: var(--warn-soft); color: var(--warn); }
+  .gap12 { height: 12px; }
+
+  .info-grid {
+    margin-top: 10px; flex: none;
+    display: grid; grid-template-columns: auto 1fr 1fr;
+    align-items: baseline; row-gap: 5px; column-gap: 14px;
+  }
+  .info-h {
+    font-size: 10px; line-height: 1.2; color: var(--sub);
+    text-align: right; white-space: nowrap;
+  }
+  .info-scope {
+    font-size: 11px; color: var(--sub); white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .info-scope b { font-weight: 600; color: var(--text); }
+  .info-money {
+    font-size: 12px; font-weight: 600; line-height: 1.25; color: var(--text);
+    text-align: right; white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .info-money.warn { color: var(--warn); }
+
+  .today-list-wrap {
+    flex: 1; min-height: 0; display: flex; flex-direction: column;
+    margin-top: 6px;
+  }
+  .list-head {
+    display: flex; justify-content: space-between; flex: none;
+    font-size: 11px; color: var(--sub); font-variant-numeric: tabular-nums;
+  }
+  .today-list { flex: 1; min-height: 0; overflow-y: auto; margin-top: 4px; }
+  .today-empty {
+    height: 100%; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 4px;
+    font-size: 12px; color: var(--sub);
+  }
+  .today-empty .sub { font-size: 11px; }
+  .t-entry { display: flex; align-items: center; height: 34px; }
+  .t-entry .e-name {
+    flex: 1; font-size: 13px; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .t-entry .e-amt {
+    font-size: 13px; margin-left: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .parse {
+    display: flex; flex-wrap: wrap; gap: 4px 6px;
+    align-items: center; padding-bottom: 6px; flex: none;
+  }
+  .parse:empty { display: none; }
+  .chip2 {
+    padding: 4px 8px; border-radius: 7px;
+    font-size: 11px; font-weight: 500;
+    background: var(--accent-soft); color: var(--accent);
+  }
+  .chip2.bad { background: var(--warn-soft); color: var(--warn); }
+  .parse-hint {
+    font-size: 10px; color: var(--sub);
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .parse-hint.bad { color: var(--warn); }
+
+  .input-bar { display: flex; gap: 8px; flex: none; }
+  .input-wrap { flex: 1; min-width: 0; height: 38px; }
+  .input-wrap input {
+    width: 100%; height: 100%; outline: none;
+    border: 1px solid var(--line); border-radius: 10px;
+    background: var(--surface); color: var(--text);
+    padding: 0 12px; font-size: 13px; font-family: inherit;
+    transition: border-color .16s, box-shadow .16s;
+  }
+  .input-wrap input::placeholder { color: var(--sub); }
+  .input-wrap input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+  .submit-btn {
+    flex: none; height: 38px; padding: 0 14px;
+    border: none; border-radius: 10px;
+    background: var(--accent-strong); color: var(--btn-text);
+    font-size: 13px; font-weight: 600; font-family: inherit;
+    cursor: pointer; transition: background .16s, transform .12s, color .16s;
+  }
+  .submit-btn:active { transform: scale(.97); }
+  .submit-btn:disabled {
+    background: var(--line); color: var(--sub);
+    cursor: default; transform: none;
+  }
+
+  /* ---------- 账单页 ---------- */
+  .bills {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    padding: 4px 16px 6px;
+  }
+  .b-head { display: flex; align-items: center; height: 38px; flex: none; }
+  .spacer { flex: 1; }
+  .month-label {
+    width: 94px; text-align: center; font-size: 13px; font-weight: 600;
+    letter-spacing: -0.01em; white-space: nowrap;
+  }
+  .weekdays {
+    display: grid; grid-template-columns: repeat(7, 1fr);
+    margin-top: 3px; flex: none;
+  }
+  .weekdays span {
+    text-align: center; font-size: 10px; line-height: 1.2; color: #8B9199;
+  }
+  .cal {
+    display: grid; grid-template-columns: repeat(7, 1fr);
+    gap: 4px; margin-top: 3px; flex: none;
+  }
+  .cell {
+    position: relative; height: 46px; border-radius: 8px;
+    background: var(--surface); border: 1px solid var(--line);
+    cursor: pointer; transition: border-color .15s;
+  }
+  .cell.ghost { visibility: hidden; border: none; background: transparent; cursor: default; }
+  .dnum {
+    position: absolute; top: 5px; left: 6px; font-size: 10px;
+    line-height: 1; font-weight: 500; color: var(--sub);
+  }
+  .damt {
+    position: absolute; bottom: 5px; right: 6px; font-size: 9px;
+    line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums;
+  }
+  .phone[data-theme="light"] .cell.tier-0 { background: #D9F0E1; border-color: #B9E1C9; }
+  .phone[data-theme="light"] .cell.tier-0 .dnum,
+  .phone[data-theme="light"] .cell.tier-0 .damt { color: #17663F; }
+  .phone[data-theme="light"] .cell.tier-1 { background: #F7E8BC; border-color: #E8D398; }
+  .phone[data-theme="light"] .cell.tier-1 .dnum,
+  .phone[data-theme="light"] .cell.tier-1 .damt { color: #7A5600; }
+  .phone[data-theme="light"] .cell.tier-2 { background: #FAD9BF; border-color: #EFC29E; }
+  .phone[data-theme="light"] .cell.tier-2 .dnum,
+  .phone[data-theme="light"] .cell.tier-2 .damt { color: #9A4A0F; }
+  .phone[data-theme="light"] .cell.tier-3 { background: #F9CFD0; border-color: #ECB1B3; }
+  .phone[data-theme="light"] .cell.tier-3 .dnum,
+  .phone[data-theme="light"] .cell.tier-3 .damt { color: #9E2222; }
+  .phone[data-theme="dark"] .cell.tier-0 { background: #1B3D2B; border-color: #2A5A3E; }
+  .phone[data-theme="dark"] .cell.tier-0 .dnum,
+  .phone[data-theme="dark"] .cell.tier-0 .damt { color: #7ED9A6; }
+  .phone[data-theme="dark"] .cell.tier-1 { background: #3A3018; border-color: #55461F; }
+  .phone[data-theme="dark"] .cell.tier-1 .dnum,
+  .phone[data-theme="dark"] .cell.tier-1 .damt { color: #E8C766; }
+  .phone[data-theme="dark"] .cell.tier-2 { background: #43261A; border-color: #5F3722; }
+  .phone[data-theme="dark"] .cell.tier-2 .dnum,
+  .phone[data-theme="dark"] .cell.tier-2 .damt { color: #F2A06A; }
+  .phone[data-theme="dark"] .cell.tier-3 { background: #442025; border-color: #6A2E34; }
+  .phone[data-theme="dark"] .cell.tier-3 .dnum,
+  .phone[data-theme="dark"] .cell.tier-3 .damt { color: #F19A9A; }
+  .phone[data-theme="light"] .cell.sel,
+  .phone[data-theme="dark"] .cell.sel { border: 1.5px solid var(--accent); }
+  .phone[data-theme="light"] .cell.sel .dnum,
+  .phone[data-theme="dark"] .cell.sel .dnum { color: var(--accent); }
+  .cell.today .dnum { font-weight: 700; }
+  .cell.today:not(.tint) .dnum { color: var(--accent); }
+  @keyframes flashCell {
+    0% { box-shadow: 0 0 0 0 var(--accent-soft); }
+    40% { box-shadow: 0 0 0 6px var(--accent-soft); }
+    100% { box-shadow: 0 0 0 0 transparent; }
+  }
+  .cell.flash { animation: flashCell .9s ease; }
+
+  .legend {
+    display: flex; align-items: center; gap: 4px;
+    margin-top: 5px; font-size: 10px; color: var(--sub); flex: none;
+  }
+  .dot { width: 9px; height: 9px; border-radius: 3px; margin-right: 4px; flex: none; }
+  .phone[data-theme="light"] .dot.d0 { background: #D9F0E1; }
+  .phone[data-theme="light"] .dot.d1 { background: #F7E8BC; }
+  .phone[data-theme="light"] .dot.d2 { background: #FAD9BF; }
+  .phone[data-theme="light"] .dot.d3 { background: #F9CFD0; }
+  .phone[data-theme="dark"] .dot.d0 { background: #1B3D2B; }
+  .phone[data-theme="dark"] .dot.d1 { background: #3A3018; }
+  .phone[data-theme="dark"] .dot.d2 { background: #43261A; }
+  .phone[data-theme="dark"] .dot.d3 { background: #442025; }
+  .legend-budget { margin-left: auto; }
+
+  .day-detail {
+    flex: 1; min-height: 0; display: flex; flex-direction: column;
+    margin-top: 2px;
+  }
+  .dd-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 11px; line-height: 1.4; color: var(--sub); flex: none;
+  }
+  .dd-total {
+    font-weight: 600; color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  .dd-list {
+    flex: 1; min-height: 0; overflow-y: auto; margin-top: 4px;
+  }
+  .dd-empty {
+    height: 100%; display: grid; place-items: center;
+    font-size: 12px; color: var(--sub);
+  }
+  .b-entry { display: flex; align-items: center; height: 32px; }
+  .b-entry .e-name {
+    flex: 1; font-size: 13px; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .b-entry .e-amt {
+    font-size: 13px; margin-left: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+  .add-link {
+    height: 30px; align-self: flex-end; flex: none;
+    display: flex; align-items: center; gap: 4px;
+    border: none; background: transparent; color: var(--accent);
+    font-size: 12px; font-family: inherit; cursor: pointer; padding: 0 4px;
+  }
+
+  .summary {
+    margin-top: 6px; padding: 10px 12px 11px; flex: none;
+    background: var(--surface); border-radius: 12px;
+  }
+  .sum-row {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 12px; color: var(--sub);
+  }
+  .sum-val { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .sum-val b { font-weight: 600; color: var(--text); }
+  .sum-val em { font-style: normal; color: var(--sub); }
+  .sum-foot {
+    display: flex; justify-content: space-between; margin-top: 7px;
+    font-size: 11px; color: var(--sub); font-variant-numeric: tabular-nums;
+  }
+  .sum-foot b { font-weight: 600; color: var(--text); }
+  .sum-foot b.over { color: var(--warn); }
+
+  /* ---------- 搜索页 ---------- */
+  .search-screen {
+    position: absolute; inset: 0; z-index: 5;
+    display: flex; flex-direction: column;
+    padding: 4px 16px 8px;
+    background: var(--bg); color: var(--text);
+    transform: translateY(100%);
+    visibility: hidden;
+    transition: transform .3s cubic-bezier(.22,.8,.3,1), visibility 0s linear .3s;
+    box-shadow: 0 -12px 32px rgba(0, 0, 0, .07);
+  }
+  .search-screen.open {
+    transform: translateY(0);
+    visibility: visible;
+    transition: transform .3s cubic-bezier(.22,.8,.3,1);
+  }
+  .s-head { display: flex; align-items: center; gap: 4px; height: 38px; flex: none; }
+  .s-field { position: relative; flex: 1; height: 36px; }
+  .s-field input {
+    width: 100%; height: 100%; outline: none;
+    border: 1px solid var(--line); border-radius: 10px;
+    background: var(--surface); color: var(--text);
+    padding: 0 30px 0 30px;
+    font-size: 13px; font-family: inherit;
+    transition: border-color .16s, box-shadow .16s;
+  }
+  .s-field input::placeholder { color: var(--sub); }
+  .s-field:focus-within input {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+  .s-ico {
+    position: absolute; left: 9px; top: 50%; transform: translateY(-50%);
+    color: var(--sub); pointer-events: none; display: block;
+  }
+  .clear {
+    position: absolute; right: 5px; top: 50%; transform: translateY(-50%);
+    width: 24px; height: 24px; padding: 0; border: none;
+    display: grid; place-items: center; border-radius: 6px;
+    background: transparent; color: var(--sub); cursor: pointer;
+  }
+  .clear:hover { color: var(--text); }
+  .clear.hidden { display: none; }
+
+  .filters { display: flex; gap: 6px; margin-top: 7px; flex: none; }
+  .chip {
+    height: 22px; padding: 0 10px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--surface);
+    color: var(--sub); font-size: 11px; font-family: inherit;
+    line-height: 1; cursor: pointer;
+    transition: background .16s, color .16s, border-color .16s;
+  }
+  .chip.active {
+    background: var(--accent-soft); border-color: transparent;
+    color: var(--accent); font-weight: 600;
+  }
+  .s-hint {
+    margin-top: 7px; font-size: 10px; line-height: 1.7;
+    color: var(--sub); flex: none;
+  }
+  .s-hint code {
+    font-family: inherit; font-size: 10px; color: var(--text);
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 4px; padding: 0 3px;
+  }
+  .s-hint.hidden { display: none; }
+  .s-summary {
+    display: flex; justify-content: space-between;
+    margin-top: 8px; font-size: 11px; color: var(--sub);
+    font-variant-numeric: tabular-nums; flex: none;
+  }
+  .s-list {
+    flex: 1; min-height: 0; overflow-y: auto;
+    margin-top: 2px; padding-bottom: 8px;
+    position: relative;
+  }
+  .s-list.empty { display: flex; align-items: center; justify-content: center; }
+  .group { margin-top: 6px; }
+  .group:first-child { margin-top: 0; }
+  .gh {
+    display: flex; justify-content: space-between;
+    padding: 0 2px; margin-bottom: 2px;
+    font-size: 11px; color: var(--sub); font-variant-numeric: tabular-nums;
+  }
+  .entry {
+    position: relative; height: 36px; border-radius: 7px;
+    overflow: hidden; cursor: pointer; touch-action: pan-y;
+  }
+  .swipe-bg {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: flex-end;
+    padding-right: 14px;
+    background: var(--warn); color: #fff;
+    font-size: 12px; font-weight: 600;
+    visibility: hidden;
+  }
+  .entry.swiping .swipe-bg { visibility: visible; }
+  .row-fg {
+    position: relative; height: 100%;
+    display: flex; align-items: center; padding: 0 4px;
+    background: var(--bg); will-change: transform;
+  }
+  .row-fg .e-name {
+    flex: 1; font-size: 13px; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .row-fg .e-amt {
+    font-size: 13px; color: var(--text); margin-left: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+  mark {
+    background: var(--accent-soft); color: var(--accent);
+    border-radius: 3px; padding: 0 1px; font-weight: 500;
+  }
+  .s-empty {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 7px; color: var(--sub); padding-bottom: 40px;
+  }
+  .s-empty svg { opacity: .55; }
+  .empty-title { font-size: 12px; color: var(--text); }
+  .empty-sub { font-size: 11px; }
+
+  /* 悬浮滚动指示：藏在右侧留白，不压内容 */
+  .s-thumb {
+    position: absolute; right: 5px; width: 3px; border-radius: 999px;
+    background: var(--sub); opacity: 0; pointer-events: none;
+    transition: opacity .18s ease; z-index: 7;
+  }
+  .s-thumb.visible { opacity: .22; }
+  .s-thumb.active { opacity: .5; }
+
+  .snackbar {
+    position: absolute; left: 30px; right: 30px; bottom: 22px; z-index: 9;
+    padding: 10px 14px; border-radius: 9px; text-align: center;
+    background: #202329; color: #fff; font-size: 12px;
+    opacity: 0; transform: translateY(8px); pointer-events: none;
+    transition: opacity .2s, transform .2s;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+  }
+  .phone[data-theme="dark"] .snackbar { background: #2A2D33; }
+  .snackbar.show { opacity: 1; transform: translateY(0); }
+
+  /* ---------- 说明 ---------- */
+  .caption {
+    margin-top: 14px; padding: 0 6px;
+    font-size: 12px; line-height: 1.7; color: #6B7280;
+  }
+  .caption b { color: #3F444C; font-weight: 600; }
+  .notes { width: 360px; display: flex; flex-direction: column; gap: 14px; padding-top: 8px; }
+  .note-card {
+    background: #fff; border: 1px solid #E1E4E9; border-radius: 14px;
+    padding: 16px 18px;
+  }
+  .note-k {
+    font-size: 11px; font-weight: 600; letter-spacing: .1em;
+    color: #6B7280; margin-bottom: 8px;
+  }
+  .note-card p { margin: 0; font-size: 12.5px; line-height: 1.75; color: #3F444C; }
+  .note-card ul { margin: 0; padding-left: 16px; }
+  .note-card li { font-size: 12.5px; line-height: 1.9; color: #3F444C; }
+  .note-card code {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 11px; background: #F0F2F5; border: 1px solid #E1E4E9;
+    border-radius: 4px; padding: 0 4px;
+  }
+  .note-tip { font-size: 11px; color: #8B9199; line-height: 1.7; padding: 0 4px; }
+
+  @media (max-width: 860px) {
+    .stage { padding: 28px 16px 48px; }
+    .row { gap: 28px; justify-content: center; }
+    .notes { width: 376px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <header class="page-head">
+    <div>
+      <div class="eyebrow">POCKET BOOK · 交互原型</div>
+      <h1>主页与搜索</h1>
+      <p>主页右上角新增放大镜（在账单图标左边），账单页入口保留 · 搜索支持名称 / 金额 / 日期 · 滚动条改为右侧留白里的悬浮指示条 · 底部输入栏按「方案一」修复后的目标样式</p>
+    </div>
+    <div class="head-tools">
+      <div class="theme-seg">
+        <button data-theme="light" class="active">浅色</button>
+        <button data-theme="dark">深色</button>
+      </div>
+      <button class="demo-btn" id="demoSearch">试搜索</button>
+    </div>
+  </header>
+
+  <div class="row">
+    <div class="phone-col">
+      <div class="phone" data-theme="light" id="phone">
+        <div class="statusbar">
+          <span>21:36</span>
+          <span class="icons">
+            <svg width="14" height="10" viewBox="0 0 14 10" fill="currentColor" aria-hidden="true">
+              <rect x="0" y="6" width="2.4" height="4" rx=".6"/>
+              <rect x="3.6" y="4" width="2.4" height="6" rx=".6"/>
+              <rect x="7.2" y="2" width="2.4" height="8" rx=".6"/>
+              <rect x="10.8" y="0" width="2.4" height="10" rx=".6"/>
+            </svg>
+            <svg width="14" height="10" viewBox="0 0 14 10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">
+              <path d="M1.4 3.1a8.2 8.2 0 0 1 11.2 0"/>
+              <path d="M3.8 5.6a5 5 0 0 1 6.4 0"/>
+              <circle cx="7" cy="8.3" r=".9" fill="currentColor" stroke="none"/>
+            </svg>
+            <svg width="18" height="10" viewBox="0 0 18 10" aria-hidden="true">
+              <rect x=".5" y="1" width="14" height="8" rx="2" fill="none" stroke="currentColor" opacity=".5"/>
+              <rect x="2" y="2.5" width="10" height="5" rx="1" fill="currentColor"/>
+              <path d="M16 3.8v2.4a1.6 1.6 0 0 0 0-2.4" fill="currentColor" opacity=".5"/>
+            </svg>
+          </span>
+        </div>
+        <div class="punch"></div>
+
+        <div class="screen" id="screen">
+          <div class="today" id="today"></div>
+          <div class="bills hidden" id="bills"></div>
+
+          <div class="search-screen" id="searchScreen">
+            <div class="s-head">
+              <button class="icon-btn" id="searchBack" title="返回">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+              </button>
+              <div class="s-field">
+                <svg class="s-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+                <input id="searchInput" type="text" autocomplete="off" spellcheck="false" placeholder="搜索名称、金额或日期">
+                <button class="clear hidden" id="clearBtn" title="清空">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="filters" id="filters">
+              <button class="chip active" data-filter="all">全部</button>
+              <button class="chip" data-filter="month">本月</button>
+              <button class="chip" data-filter="year">今年</button>
+            </div>
+            <div class="s-hint" id="searchHint">
+              试试 <code>奶茶</code> 名称、<code>10</code> 金额、<code>11-25</code> 日期；空格组合条件，如 <code>外卖 26</code>
+            </div>
+            <div class="s-summary">
+              <span id="sCount"></span>
+              <span id="sSum"></span>
+            </div>
+            <div class="s-list" id="sList"></div>
+            <div class="s-thumb" id="sThumb"></div>
+          </div>
+
+          <div class="snackbar" id="snackbar"></div>
+        </div>
+
+        <div class="navbar"><i></i></div>
+      </div>
+      <div class="caption"><b>主页</b> → 右上角搜索（账单左边）；账单页右上角也保留入口</div>
+    </div>
+
+    <aside class="notes">
+      <div class="note-card">
+        <div class="note-k">入口位置</div>
+        <p>主页右上角新增放大镜，放在「账单」图标左边，顺序是<b>搜索 · 账单 · 设置</b>；账单页右上角的入口继续保留。两处打开的是同一个全屏搜索页。</p>
+      </div>
+      <div class="note-card">
+        <div class="note-k">输入栏修复</div>
+        <p>底部输入框与「记上」现在同高 38dp、底边对齐，即方案一删掉 <code>isDense</code> 后的目标样式；补记弹窗的输入框也会一起改。</p>
+      </div>
+      <div class="note-card">
+        <div class="note-k">搜索规则与操作</div>
+        <ul>
+          <li>名称模糊 / 金额 / 日期 / 多关键词</li>
+          <li>按天分组，名称命中高亮</li>
+          <li>左滑删除；点条目回到账单当天</li>
+          <li>筛选：全部 / 本月 / 今年</li>
+        </ul>
+      </div>
+      <div class="note-card">
+        <div class="note-k">滚动指示重设计</div>
+        <p>原生滚动条隐藏，改成右侧 16dp 留白里的 3px 悬浮竖条：平时 22% 透明度，滚动时加深到 50%，停下 0.7 秒淡回；不占内容宽度，也不压金额。</p>
+      </div>
+      <div class="note-tip">演示数据 · 预算 ¥1200/月 · 今日固定 2026-11-29 · 纯前端原型</div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------- 常量 ----------
+  const TODAY = { y: 2026, m: 11, d: 29 };
+  const BUDGET = 1200;
+  const WEEK = ['日', '一', '二', '三', '四', '五', '六'];
+  const ICON = {
+    prev: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
+    next: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>',
+    back: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
+    search: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>',
+    list: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3"/></svg>',
+    tune: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h6M14 7h6M4 17h10M18 17h2"/><circle cx="12" cy="7" r="2.2"/><circle cx="16" cy="17" r="2.2"/></svg>',
+    x: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>',
+    plus: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+    searchOff: '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/><path d="M8.5 8.5l5 5M13.5 8.5l-5 5"/></svg>'
+  };
+
+  // ---------- 演示数据 ----------
+  let entries = [];
+  let seq = 0;
+  function add(name, amount, y, m, d) {
+    entries.push({ id: ++seq, name: name, amount: amount, y: y, m: m, d: d });
+  }
+
+  // 2026-11（今天 11-29）
+  add('水', 4.9, 2026, 11, 1); add('充电', 0.92, 2026, 11, 1);
+  add('炒饭', 4.88, 2026, 11, 1); add('烧饼', 5.9, 2026, 11, 1);
+  add('维生素c', 3.56, 2026, 11, 1);
+  add('地铁', 6, 2026, 11, 2); add('午饭', 13, 2026, 11, 2); add('奶茶', 7, 2026, 11, 2);
+  add('早餐', 5, 2026, 11, 3); add('牛肉面', 18, 2026, 11, 3); add('水果', 13, 2026, 11, 3);
+  add('公交', 2, 2026, 11, 4); add('麻辣烫', 15, 2026, 11, 4);
+  add('矿泉水', 2, 2026, 11, 5);
+  add('咖啡', 12, 2026, 11, 6); add('晚饭', 19, 2026, 11, 6);
+  add('超市', 56, 2026, 11, 7);
+  add('豆浆', 5, 2026, 11, 8);
+  add('火锅', 46, 2026, 11, 9);
+  add('话费', 30, 2026, 11, 10); add('外卖', 25, 2026, 11, 10);
+  add('电影', 24, 2026, 11, 11);
+  add('电影票', 40, 2026, 11, 12); add('奶茶', 20, 2026, 11, 12);
+  add('打车', 22, 2026, 11, 13);
+  add('理发', 35, 2026, 11, 14); add('洗衣液', 36, 2026, 11, 14);
+  add('鸡蛋', 10, 2026, 11, 15); add('牛奶', 15, 2026, 11, 15); add('面包', 10, 2026, 11, 15);
+  add('外卖', 28, 2026, 11, 16); add('奶茶', 17, 2026, 11, 16);
+  add('感冒药', 16, 2026, 11, 18);
+  add('地铁', 6, 2026, 11, 19); add('午饭', 15, 2026, 11, 19);
+  add('烧烤', 43, 2026, 11, 20);
+  add('咖啡', 13, 2026, 11, 21); add('蛋糕', 22, 2026, 11, 21);
+  add('超市', 58, 2026, 11, 22);
+  add('早餐', 6, 2026, 11, 23);
+  add('奶茶', 9, 2026, 11, 24); add('薯片', 8, 2026, 11, 24);
+  add('外卖', 26, 2026, 11, 25);
+  add('水果', 14, 2026, 11, 26); add('酸奶', 6, 2026, 11, 26);
+  add('火锅', 62, 2026, 11, 27);
+  add('咖啡', 12, 2026, 11, 28); add('面包', 8, 2026, 11, 28); add('牛奶', 6, 2026, 11, 28);
+  add('麻辣烫', 16.76, 2026, 11, 29); add('包子豆浆', 5.5, 2026, 11, 29);
+  // 2026-10
+  add('火锅', 128, 2026, 10, 3);
+  add('超市', 67, 2026, 10, 8);
+  add('奶茶', 8, 2026, 10, 12); add('电影', 45, 2026, 10, 12);
+  add('话费', 50, 2026, 10, 18);
+  add('外卖', 32, 2026, 10, 24);
+  add('万圣节糖果', 25, 2026, 10, 31);
+  // 2026-09
+  add('牛肉面', 18, 2026, 9, 5);
+  add('奶茶', 7, 2026, 9, 14); add('咖啡', 12, 2026, 9, 14);
+  add('超市', 89, 2026, 9, 22);
+  add('打车', 36, 2026, 9, 28);
+  // 2025
+  add('跨年晚餐', 188, 2025, 12, 31);
+  add('双十一囤货', 268, 2025, 11, 11);
+
+  // ---------- 状态 ----------
+  let view = { year: TODAY.y, month: TODAY.m, selectedDay: 1 };
+  let screen = 'today';          // today | bills
+  let searchOpen = false;
+  let query = '';
+  let filter = 'all';
+
+  // ---------- DOM ----------
+  const phone = document.getElementById('phone');
+  const todayEl = document.getElementById('today');
+  const billsEl = document.getElementById('bills');
+  const searchScreen = document.getElementById('searchScreen');
+  const searchInput = document.getElementById('searchInput');
+  const clearBtn = document.getElementById('clearBtn');
+  const searchHint = document.getElementById('searchHint');
+  const sList = document.getElementById('sList');
+  const sThumb = document.getElementById('sThumb');
+  const sCount = document.getElementById('sCount');
+  const sSum = document.getElementById('sSum');
+  const snackbar = document.getElementById('snackbar');
+
+  // ---------- 工具 ----------
+  const money = function (v) {
+    return (v < 0 ? '-' : '') + '¥' + Math.abs(v).toFixed(2);
+  };
+  const trimMoney = function (v) {
+    const r = Math.round(v * 100) / 100;
+    return Number.isInteger(r) ? String(r) : r.toFixed(2);
+  };
+  const short = function (v) {
+    if (v >= 1000) {
+      const k = v / 1000;
+      return k.toFixed(1).replace(/\.0$/, '') + 'k';
+    }
+    return String(Math.round(v));
+  };
+  const esc = function (s) {
+    return String(s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  };
+  const dateNum = function (e) { return e.y * 10000 + e.m * 100 + e.d; };
+  const dayTotal = function (y, m, d) {
+    let s = 0;
+    for (const e of entries) if (e.y === y && e.m === m && e.d === d) s += e.amount;
+    return s;
+  };
+  const monthTotal = function (y, m) {
+    let s = 0;
+    for (const e of entries) if (e.y === y && e.m === m) s += e.amount;
+    return s;
+  };
+  const daysInMonth = function (y, m) { return new Date(y, m, 0).getDate(); };
+  const weekday = function (y, m, d) { return WEEK[new Date(y, m - 1, d).getDay()]; };
+  const tierOf = function (amount) {
+    const p = amount / (BUDGET / 30);
+    if (p <= 0.5) return 0;
+    if (p <= 1) return 1;
+    if (p <= 1.5) return 2;
+    return 3;
+  };
+  const defaultDay = function (y, m) {
+    const dim = daysInMonth(y, m);
+    for (let d = 1; d <= dim; d++) {
+      if (dayTotal(y, m, d) > 0) return d;
+    }
+    if (y === TODAY.y && m === TODAY.m) return TODAY.d;
+    return 1;
+  };
+
+  let toastTimer = null;
+  function toast(msg) {
+    snackbar.textContent = msg;
+    snackbar.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { snackbar.classList.remove('show'); }, 1700);
+  }
+
+  // ---------- 统计 ----------
+  function todayStats() {
+    const todayTotal = dayTotal(TODAY.y, TODAY.m, TODAY.d);
+    const month = monthTotal(TODAY.y, TODAY.m);
+    const remain = BUDGET - month;
+    const dim = daysInMonth(TODAY.y, TODAY.m);
+    const daysLeft = dim - TODAY.d + 1;
+    const daily = remain / daysLeft;
+    const dayBudget = BUDGET / dim;
+
+    const weekStart = Math.floor((TODAY.d - 1) / 7) * 7 + 1;
+    const weekEnd = Math.min(weekStart + 6, dim);
+    const weekDays = weekEnd - weekStart + 1;
+    const weekElapsed = TODAY.d - weekStart + 1;
+    const weekDaysLeft = weekEnd - TODAY.d + 1;
+    let weekTotal = 0;
+    for (const e of entries) {
+      if (e.y === TODAY.y && e.m === TODAY.m && e.d >= weekStart && e.d <= weekEnd) {
+        weekTotal += e.amount;
+      }
+    }
+    const weekBudget = dayBudget * weekDays;
+    return {
+      todayTotal: todayTotal,
+      monthTotal: month,
+      remain: remain,
+      daysLeft: daysLeft,
+      daily: daily,
+      monthAvg: month / TODAY.d,
+      weekStart: weekStart,
+      weekEnd: weekEnd,
+      weekDays: weekDays,
+      weekElapsed: weekElapsed,
+      weekDaysLeft: weekDaysLeft,
+      weekTotal: weekTotal,
+      weekBudget: weekBudget,
+      weekRemain: weekBudget - weekTotal,
+      weekDaily: (weekBudget - weekTotal) / weekDaysLeft,
+      weekAvg: weekTotal / weekElapsed
+    };
+  }
+
+  // ---------- 主页 ----------
+  function renderToday() {
+    const st = todayStats();
+    const todayColor = (st.remain < 0 || st.todayTotal > st.daily * 2)
+      ? 'warn'
+      : (st.todayTotal > st.daily ? 'amber' : '');
+
+    const monthPct = BUDGET <= 0 ? 0 : Math.min(1, st.monthTotal / BUDGET);
+    const weekPct = st.weekBudget <= 0 ? 0 : Math.min(1, st.weekTotal / st.weekBudget);
+
+    const entriesToday = entries
+      .filter(function (e) { return e.y === TODAY.y && e.m === TODAY.m && e.d === TODAY.d; })
+      .sort(function (a, b) { return a.id - b.id; })
+      .reverse();
+
+    let rows = '';
+    if (entriesToday.length === 0) {
+      rows = '<div class="today-empty"><div>今天还没有记录</div><div class="sub">在下方输入「炒饭10 奶茶5」开始</div></div>';
+    } else {
+      for (const e of entriesToday) {
+        rows += '<div class="t-entry">' +
+          '<span class="e-name">' + esc(e.name) + '</span>' +
+          '<span class="e-amt">' + money(e.amount) + '</span>' +
+          '<button class="del-x" data-del="' + e.id + '" title="删除">' + ICON.x + '</button>' +
+          '</div>';
+      }
+    }
+
+    const monthPill = st.remain < 0
+      ? '<span class="pill over">超支 ' + Math.round(-st.remain) + '</span>'
+      : '<span class="pill">余 ' + Math.round(st.remain) + '</span>';
+    const weekPill = st.weekRemain < 0
+      ? '<span class="pill over">超支 ' + Math.round(-st.weekRemain) + '</span>'
+      : '<span class="pill">余 ' + Math.round(st.weekRemain) + '</span>';
+
+    const infoRow = function (scope, daysLeft, daily, avg, dailyWarn) {
+      return '<div class="info-scope">' + scope + '余 <b>' + daysLeft + '</b> 天</div>' +
+        '<div class="info-money' + (dailyWarn ? ' warn' : '') + '">' + money(daily) + '</div>' +
+        '<div class="info-money">' + money(avg) + '</div>';
+    };
+
+    todayEl.innerHTML =
+      '<div class="t-head">' +
+        '<span class="t-date">' + TODAY.m + '月' + TODAY.d + '日</span>' +
+        '<span class="t-week">周' + weekday(TODAY.y, TODAY.m, TODAY.d) + '</span>' +
+        '<div class="t-actions">' +
+          '<button class="icon-btn" data-t-act="search" title="搜索">' + ICON.search + '</button>' +
+          '<button class="icon-btn" data-t-act="bills" title="账单">' + ICON.list + '</button>' +
+          '<button class="icon-btn" data-t-act="settings" title="设置">' + ICON.tune + '</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="today-row">' +
+        '<div class="tcol">' +
+          '<div class="cap">今日已花</div>' +
+          '<div class="big-money ' + todayColor + '">' + money(st.todayTotal) + '</div>' +
+        '</div>' +
+        '<div class="tcol right">' +
+          '<div class="cap">今日剩余</div>' +
+          '<div class="big-money ' + (st.daily - st.todayTotal < 0 ? 'warn' : '') + '">' +
+            money(st.daily - st.todayTotal) + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="card">' +
+        '<div class="budget-row"><span>本月已花</span>' +
+          '<span class="val"><b>¥' + trimMoney(st.monthTotal) + '</b><em> / ¥' + trimMoney(BUDGET) + '</em>' + monthPill + '</span>' +
+        '</div>' +
+        '<div class="bar"><i class="' + (st.remain < 0 ? 'over' : '') + '" style="width:' + (monthPct * 100).toFixed(1) + '%"></i></div>' +
+        '<div class="gap12"></div>' +
+        '<div class="budget-row"><span>本周已花</span>' +
+          '<span class="val"><b>¥' + trimMoney(st.weekTotal) + '</b><em> / ¥' + trimMoney(st.weekBudget) + '</em>' + weekPill + '</span>' +
+        '</div>' +
+        '<div class="bar"><i class="' + (st.weekRemain < 0 ? 'over' : '') + '" style="width:' + (weekPct * 100).toFixed(1) + '%"></i></div>' +
+      '</div>' +
+      '<div class="info-grid">' +
+        '<div class="info-h"></div>' +
+        '<div class="info-h">每日可用</div>' +
+        '<div class="info-h">日均消费</div>' +
+        infoRow('本月', st.daysLeft, st.daily, st.monthAvg, st.remain < 0) +
+        infoRow('本周', st.weekDaysLeft, st.weekDaily, st.weekAvg, st.weekRemain < 0) +
+      '</div>' +
+      '<div class="today-list-wrap">' +
+        '<div class="list-head"><span>今日</span><span>' + money(st.todayTotal) + '</span></div>' +
+        '<div class="today-list">' + rows + '</div>' +
+      '</div>' +
+      '<div class="parse" id="parsePreview"></div>' +
+      '<div class="input-bar">' +
+        '<div class="input-wrap"><input id="todayInput" type="text" autocomplete="off" spellcheck="false" placeholder="炒饭10 奶茶5"></div>' +
+        '<button class="submit-btn" id="submitBtn" data-t-act="submit" disabled>记上</button>' +
+      '</div>';
+  }
+
+  function parseInput(text) {
+    const tokens = text.trim().split(/[\s,，、;；\n]+/).filter(Boolean);
+    const out = [];
+    for (let i = 0; i < tokens.length; i++) {
+      const tok = tokens[i];
+      if (!/\d/.test(tok)) {
+        if (i + 1 < tokens.length && /^\d+(\.\d+)?$/.test(tokens[i + 1])) {
+          const amount = parseFloat(tokens[i + 1]);
+          out.push({ name: tok, amount: amount, ok: amount > 0 });
+          i++;
+        } else {
+          out.push({ name: tok, amount: 0, ok: false });
+        }
+        continue;
+      }
+      let m = tok.match(/^(.*?)(\d+(?:\.\d+)?)$/);
+      if (m && m[1]) {
+        const amount = parseFloat(m[2]);
+        out.push({ name: m[1], amount: amount, ok: amount > 0 });
+        continue;
+      }
+      m = tok.match(/^(\d+(?:\.\d+)?)([^\d]+)$/);
+      if (m) {
+        const amount = parseFloat(m[1]);
+        out.push({ name: m[2], amount: amount, ok: amount > 0 });
+        continue;
+      }
+      m = tok.match(/^(\d+(?:\.\d+)?)$/);
+      if (m) {
+        const amount = parseFloat(m[1]);
+        out.push({ name: '未命名', amount: amount, ok: amount > 0 });
+        continue;
+      }
+      out.push({ name: tok, amount: 0, ok: false });
+    }
+    return out;
+  }
+
+  function updateTodayPreview() {
+    const input = document.getElementById('todayInput');
+    const preview = document.getElementById('parsePreview');
+    const btn = document.getElementById('submitBtn');
+    if (!input || !preview || !btn) return;
+
+    const text = input.value.trim();
+    const parsed = text ? parseInput(text) : [];
+    const allOk = parsed.length > 0 && parsed.every(function (p) { return p.ok; });
+    btn.disabled = !allOk;
+
+    if (!text) { preview.innerHTML = ''; return; }
+
+    const st = todayStats();
+    const add = parsed.reduce(function (s, p) { return s + (p.ok ? p.amount : 0); }, 0);
+    let html = '';
+    for (const p of parsed) {
+      html += '<span class="chip2 ' + (p.ok ? '' : 'bad') + '">' +
+        (p.ok ? esc(p.name) + ' ' + money(p.amount) : esc(p.name) + ' 无法识别') +
+        '</span>';
+    }
+    if (allOk) {
+      const after = st.daily - st.todayTotal - add;
+      html += '<span class="parse-hint ' + (after < 0 ? 'bad' : '') + '">' +
+        (after >= 0 ? '记上后今日还剩 ' + money(after) : '记上后今日超支 ' + money(-after)) +
+        '</span>';
+    }
+    preview.innerHTML = html;
+  }
+
+  function submitToday() {
+    const input = document.getElementById('todayInput');
+    if (!input) return;
+    const parsed = parseInput(input.value);
+    if (!(parsed.length && parsed.every(function (p) { return p.ok; }))) return;
+    for (const p of parsed) {
+      entries.push({
+        id: ++seq, name: p.name, amount: p.amount,
+        y: TODAY.y, m: TODAY.m, d: TODAY.d
+      });
+    }
+    renderToday();
+    renderBills();
+  }
+
+  function showToday() {
+    screen = 'today';
+    todayEl.classList.remove('hidden');
+    billsEl.classList.add('hidden');
+    renderToday();
+  }
+
+  function showBills() {
+    screen = 'bills';
+    todayEl.classList.add('hidden');
+    billsEl.classList.remove('hidden');
+    renderBills();
+  }
+
+  todayEl.addEventListener('click', function (e) {
+    const act = e.target.closest('[data-t-act]');
+    if (act) {
+      const a = act.dataset.tAct;
+      if (a === 'search') return openSearch('today');
+      if (a === 'bills') return showBills();
+      if (a === 'settings') return toast('原型：设置页');
+      if (a === 'submit') return submitToday();
+    }
+    const del = e.target.closest('[data-del]');
+    if (del) return toast('左滑条目可删除');
+  });
+
+  todayEl.addEventListener('input', function (e) {
+    if (e.target && e.target.id === 'todayInput') updateTodayPreview();
+  });
+
+  todayEl.addEventListener('keydown', function (e) {
+    if (e.target && e.target.id === 'todayInput' && e.key === 'Enter') {
+      e.preventDefault();
+      submitToday();
+    }
+  });
+
+  // ---------- 账单页 ----------
+  function renderBills() {
+    const y = view.year, m = view.month, sel = view.selectedDay;
+    const dim = daysInMonth(y, m);
+    const total = monthTotal(y, m);
+    const remain = BUDGET - total;
+    const pct = BUDGET <= 0 ? 0 : Math.min(1, total / BUDGET);
+
+    const first = new Date(y, m - 1, 1);
+    const offset = (first.getDay() + 6) % 7; // 周一 = 0
+    const rows = Math.min(6, Math.max(5, Math.ceil((offset + dim) / 7)));
+
+    let cells = '';
+    for (let i = 0; i < rows * 7; i++) {
+      const day = i - offset + 1;
+      if (day < 1 || day > dim) {
+        cells += '<div class="cell ghost"></div>';
+        continue;
+      }
+      const amt = dayTotal(y, m, day);
+      const isSel = day === sel;
+      const isToday = y === TODAY.y && m === TODAY.m && day === TODAY.d;
+      const tier = amt > 0 ? tierOf(amt) : -1;
+      const cls = ['cell'];
+      if (tier >= 0) cls.push('tier-' + tier, 'tint');
+      if (isSel) cls.push('sel');
+      if (isToday) cls.push('today');
+      cells += '<div class="' + cls.join(' ') + '" data-day="' + day + '">' +
+        '<span class="dnum">' + day + '</span>' +
+        (amt > 0 ? '<span class="damt">' + short(amt) + '</span>' : '') +
+        '</div>';
+    }
+
+    const dayEntries = entries
+      .filter(function (e) { return e.y === y && e.m === m && e.d === sel; })
+      .sort(function (a, b) { return a.id - b.id; })
+      .reverse();
+
+    let rowsHtml = '';
+    if (dayEntries.length === 0) {
+      rowsHtml = '<div class="dd-empty">这天没有记录</div>';
+    } else {
+      for (const e of dayEntries) {
+        rowsHtml += '<div class="b-entry">' +
+          '<span class="e-name">' + esc(e.name) + '</span>' +
+          '<span class="e-amt">' + money(e.amount) + '</span>' +
+          '<button class="del-x" data-del="' + e.id + '" title="删除">' + ICON.x + '</button>' +
+          '</div>';
+      }
+    }
+
+    const selDate = { y: y, m: m, d: sel };
+    const canAdd = dateNum(selDate) <= dateNum(TODAY);
+    const selTotal = dayTotal(y, m, sel);
+
+    let summary = '<div class="sum-row"><span>本月已花</span>' +
+      '<span class="sum-val"><b>¥' + trimMoney(total) + '</b><em> / ¥' + trimMoney(BUDGET) + '</em></span></div>' +
+      '<div class="bar"><i class="' + (remain < 0 ? 'over' : '') + '" style="width:' + (pct * 100).toFixed(1) + '%"></i></div>' +
+      '<div class="sum-foot"><span><span style="color:var(--sub)">剩余 </span>' +
+      (remain < 0 ? '<b class="over">已超支 ' + money(-remain) + '</b>' : '<b>' + money(remain) + '</b>') +
+      '</span><span>日均 ' + money(total / 30) + '</span></div>';
+
+    billsEl.innerHTML =
+      '<div class="b-head">' +
+        '<button class="icon-btn" data-act="back" title="返回主页">' + ICON.back + '</button>' +
+        '<span class="spacer"></span>' +
+        '<button class="icon-btn arrow" data-act="prev" title="上个月">' + ICON.prev + '</button>' +
+        '<span class="month-label">' + y + '年' + m + '月</span>' +
+        '<button class="icon-btn arrow" data-act="next" title="下个月">' + ICON.next + '</button>' +
+        '<span class="spacer"></span>' +
+        '<button class="icon-btn" data-act="search" title="搜索">' + ICON.search + '</button>' +
+      '</div>' +
+      '<div class="weekdays">' + ['一','二','三','四','五','六','日'].map(function (d) { return '<span>' + d + '</span>'; }).join('') + '</div>' +
+      '<div class="cal">' + cells + '</div>' +
+      '<div class="legend"><span>低</span>' +
+        '<span class="dot d0"></span><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span>' +
+        '<span>高</span><span class="legend-budget">按日预算 ¥' + Math.round(BUDGET / 30) + '</span></div>' +
+      '<div class="day-detail">' +
+        '<div class="dd-head"><span>' + m + '月' + sel + '日 周' + weekday(y, m, sel) + '</span>' +
+        '<span class="dd-total">' + money(selTotal) + '</span></div>' +
+        '<div class="dd-list">' + rowsHtml + '</div>' +
+        (canAdd ? '<button class="add-link" data-act="add">' + ICON.plus + '补记一笔</button>' : '') +
+      '</div>' +
+      '<div class="summary">' + summary + '</div>';
+  }
+
+  function shiftMonth(delta) {
+    let m = view.month + delta;
+    let y = view.year;
+    if (m < 1) { m = 12; y--; }
+    else if (m > 12) { m = 1; y++; }
+    view = { year: y, month: m, selectedDay: defaultDay(y, m) };
+    renderBills();
+  }
+
+  billsEl.addEventListener('click', function (e) {
+    const actEl = e.target.closest('[data-act]');
+    if (actEl) {
+      const act = actEl.dataset.act;
+      if (act === 'prev') return shiftMonth(-1);
+      if (act === 'next') return shiftMonth(1);
+      if (act === 'search') return openSearch('bills');
+      if (act === 'back') return showToday();
+      if (act === 'add') return toast('原型：补记入口');
+    }
+    const delEl = e.target.closest('[data-del]');
+    if (delEl) {
+      e.stopPropagation();
+      return toast('左滑条目可删除');
+    }
+    const cell = e.target.closest('.cell[data-day]');
+    if (cell) {
+      view.selectedDay = Number(cell.dataset.day);
+      renderBills();
+    }
+  });
+
+  // ---------- 搜索 ----------
+  function inScope(e) {
+    if (filter === 'month') return e.y === TODAY.y && e.m === TODAY.m;
+    if (filter === 'year') return e.y === TODAY.y;
+    return true;
+  }
+
+  function entryMatches(e, terms) {
+    for (const raw of terms) {
+      const t = raw.toLowerCase();
+      let md = t.match(/^(\d{1,2})[-/.月](\d{1,2})日?$/);
+      if (md) {
+        if (!(e.m === Number(md[1]) && e.d === Number(md[2]))) return false;
+        continue;
+      }
+      md = t.match(/^(\d{4})[-/.年](\d{1,2})月?$/);
+      if (md) {
+        if (!(e.y === Number(md[1]) && e.m === Number(md[2]))) return false;
+        continue;
+      }
+      if (isNumeric(t)) {
+        const amt = e.amount.toFixed(2);
+        const padded = Number(t).toFixed(2);
+        const ok = amt === padded ||
+          amt.indexOf(t + '.') === 0 ||
+          (t.indexOf('.') >= 0 && amt.indexOf(t) === 0) ||
+          e.name.toLowerCase().indexOf(t) >= 0;
+        if (!ok) return false;
+        continue;
+      }
+      if (e.name.toLowerCase().indexOf(t) < 0) return false;
+    }
+    return true;
+  }
+
+  function isNumeric(t) { return /^\d+(\.\d+)?$/.test(t); }
+  function isMonthDay(t) { return /^\d{1,2}[-/.月]\d{1,2}日?$/.test(t); }
+  function isYearMonth(t) { return /^\d{4}[-/.年]\d{1,2}月?$/.test(t); }
+
+  const escapeReg = function (s) {
+    return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  };
+
+  function highlightName(name, terms) {
+    const texts = terms.filter(function (t) {
+      return !isNumeric(t) && !isMonthDay(t) && !isYearMonth(t);
+    });
+    const safe = esc(name);
+    if (texts.length === 0) return safe;
+    texts.sort(function (a, b) { return b.length - a.length; });
+    const re = new RegExp('(' + texts.map(escapeReg).join('|') + ')', 'gi');
+    return safe.replace(re, '<mark>$1</mark>');
+  }
+
+  function renderSearch() {
+    const terms = query.trim().toLowerCase().split(/\s+/)
+      .map(function (t) { return t.replace(/^[¥￥]/, '').replace(/元$/, ''); })
+      .filter(Boolean);
+
+    let results = entries.filter(function (e) {
+      return inScope(e) && (terms.length === 0 || entryMatches(e, terms));
+    });
+    results.sort(function (a, b) {
+      return dateNum(b) - dateNum(a) || b.id - a.id;
+    });
+
+    let sum = 0;
+    for (const e of results) sum += e.amount;
+    sCount.textContent = '共 ' + results.length + ' 笔';
+    sSum.textContent = '合计 ' + money(sum);
+
+    searchHint.classList.toggle('hidden', query.trim().length > 0);
+    clearBtn.classList.toggle('hidden', query.length === 0);
+
+    if (results.length === 0) {
+      sList.classList.add('empty');
+      sList.innerHTML = '<div class="s-empty">' + ICON.searchOff +
+        '<div class="empty-title">没有找到「' + esc(query.trim()) + '」</div>' +
+        '<div class="empty-sub">换个关键词，或试试金额和日期</div></div>';
+      requestAnimationFrame(updateSearchThumb);
+      return;
+    }
+    sList.classList.remove('empty');
+
+    const groups = [];
+    let current = null;
+    for (const e of results) {
+      const key = e.y + '-' + e.m + '-' + e.d;
+      if (!current || current.key !== key) {
+        current = { key: key, y: e.y, m: e.m, d: e.d, items: [], total: 0 };
+        groups.push(current);
+      }
+      current.items.push(e);
+      current.total += e.amount;
+    }
+
+    let html = '';
+    for (const g of groups) {
+      html += '<div class="group"><div class="gh">' +
+        '<span>' + g.m + '月' + g.d + '日 周' + weekday(g.y, g.m, g.d) + '</span>' +
+        '<span>' + money(g.total) + '</span></div>';
+      for (const e of g.items) {
+        html += '<div class="entry" data-id="' + e.id + '">' +
+          '<div class="swipe-bg">删除</div>' +
+          '<div class="row-fg">' +
+            '<span class="e-name">' + highlightName(e.name, terms) + '</span>' +
+            '<span class="e-amt">' + money(e.amount) + '</span>' +
+          '</div>' +
+        '</div>';
+      }
+      html += '</div>';
+    }
+    sList.innerHTML = html;
+    sList.scrollTop = 0;
+    requestAnimationFrame(updateSearchThumb);
+  }
+
+  function openSearch(from) {
+    query = '';
+    filter = 'all';
+    searchOpen = true;
+    searchInput.value = '';
+    document.querySelectorAll('.chip').forEach(function (c) {
+      c.classList.toggle('active', c.dataset.filter === 'all');
+    });
+    renderSearch();
+    searchScreen.classList.add('open');
+    setTimeout(function () {
+      searchInput.focus({ preventScroll: true });
+      updateSearchThumb();
+    }, 180);
+  }
+
+  function closeSearch() {
+    searchOpen = false;
+    searchInput.blur();
+    searchScreen.classList.remove('open');
+    sThumb.classList.remove('visible', 'active');
+  }
+
+  function jumpToEntry(e) {
+    view = { year: e.y, month: e.m, selectedDay: e.d };
+    closeSearch();
+    showBills();
+    const cell = billsEl.querySelector('.cell[data-day="' + e.d + '"]');
+    if (cell) {
+      cell.classList.add('flash');
+      setTimeout(function () { cell.classList.remove('flash'); }, 1000);
+    }
+    toast('已定位到 ' + e.m + '月' + e.d + '日');
+  }
+
+  function deleteEntry(id) {
+    const found = entries.find(function (e) { return e.id === id; });
+    if (!found) return;
+    entries = entries.filter(function (e) { return e.id !== id; });
+    renderToday();
+    renderBills();
+    renderSearch();
+    toast('已删除 ' + found.name + ' ' + money(found.amount));
+  }
+
+  function updateSearchThumb() {
+    if (!searchOpen || !sList) {
+      sThumb.classList.remove('visible', 'active');
+      return;
+    }
+    const max = sList.scrollHeight - sList.clientHeight;
+    if (max <= 8) {
+      sThumb.classList.remove('visible', 'active');
+      return;
+    }
+    const h = Math.min(96, Math.max(26,
+      Math.round(sList.clientHeight * sList.clientHeight / sList.scrollHeight)));
+    const listRect = sList.getBoundingClientRect();
+    const screenRect = searchScreen.getBoundingClientRect();
+    const trackTop = listRect.top - screenRect.top + 2;
+    const trackH = sList.clientHeight - 4;
+    const p = Math.min(1, Math.max(0, sList.scrollTop / max));
+    const y = trackTop + (trackH - h) * p;
+    sThumb.style.height = h + 'px';
+    sThumb.style.top = y + 'px';
+    sThumb.style.right = '5px';
+    sThumb.classList.add('visible');
+  }
+
+  let thumbHideTimer = null;
+  sList.addEventListener('scroll', function () {
+    updateSearchThumb();
+    sThumb.classList.add('active');
+    clearTimeout(thumbHideTimer);
+    thumbHideTimer = setTimeout(function () {
+      sThumb.classList.remove('active');
+    }, 700);
+  }, { passive: true });
+
+  searchInput.addEventListener('input', function () {
+    query = searchInput.value;
+    renderSearch();
+  });
+
+  clearBtn.addEventListener('click', function () {
+    searchInput.value = '';
+    query = '';
+    renderSearch();
+    searchInput.focus({ preventScroll: true });
+  });
+
+  document.getElementById('searchBack').addEventListener('click', closeSearch);
+  document.getElementById('demoSearch').addEventListener('click', function () {
+    openSearch(screen);
+  });
+
+  document.querySelectorAll('.chip').forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      filter = chip.dataset.filter;
+      document.querySelectorAll('.chip').forEach(function (c) {
+        c.classList.toggle('active', c === chip);
+      });
+      renderSearch();
+    });
+  });
+
+  // 左滑删除
+  let drag = null;
+  let suppressClick = false;
+
+  sList.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const row = e.target.closest('.entry');
+    if (!row) return;
+    const fg = row.querySelector('.row-fg');
+    drag = {
+      row: row, fg: fg,
+      startX: e.clientX, startY: e.clientY,
+      dx: 0, axis: null, moved: false,
+      id: Number(row.dataset.id)
+    };
+    row.classList.add('swiping');
+    fg.style.transition = 'none';
+  });
+
+  window.addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    const dx = e.clientX - drag.startX;
+    const dy = e.clientY - drag.startY;
+    if (drag.axis === null) {
+      if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+      drag.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+      if (drag.axis === 'y') {
+        drag.row.classList.remove('swiping');
+        drag.fg.style.transition = 'transform .18s ease';
+        drag.fg.style.transform = 'translateX(0)';
+        drag = null;
+        return;
+      }
+    }
+    if (drag.axis !== 'x') return;
+    e.preventDefault();
+    drag.dx = Math.max(-96, Math.min(0, dx));
+    if (Math.abs(dx) > 8) drag.moved = true;
+    drag.fg.style.transform = 'translateX(' + drag.dx + 'px)';
+  }, { passive: false });
+
+  window.addEventListener('pointerup', function () {
+    if (!drag) return;
+    const d = drag;
+    drag = null;
+    d.fg.style.transition = 'transform .18s ease';
+    if (d.dx < -52) {
+      d.fg.style.transform = 'translateX(-110%)';
+      suppressClick = true;
+      setTimeout(function () { deleteEntry(d.id); }, 120);
+    } else {
+      d.fg.style.transform = 'translateX(0)';
+      d.row.classList.remove('swiping');
+      if (d.moved) suppressClick = true;
+    }
+    setTimeout(function () { suppressClick = false; }, 320);
+  });
+
+  sList.addEventListener('click', function (e) {
+    if (suppressClick) { suppressClick = false; return; }
+    const row = e.target.closest('.entry');
+    if (!row) return;
+    const id = Number(row.dataset.id);
+    const entry = entries.find(function (x) { return x.id === id; });
+    if (entry) jumpToEntry(entry);
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && searchOpen) closeSearch();
+  });
+
+  window.addEventListener('resize', function () {
+    if (searchOpen) updateSearchThumb();
+  });
+
+  // 主题
+  document.querySelectorAll('.theme-seg button').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      phone.dataset.theme = btn.dataset.theme;
+      document.querySelectorAll('.theme-seg button').forEach(function (b) {
+        b.classList.toggle('active', b === btn);
+      });
+      if (searchOpen) updateSearchThumb();
+    });
+  });
+
+  // ---------- 启动 ----------
+  view.selectedDay = defaultDay(view.year, view.month);
+  renderBills();
+  renderToday();
+  showToday();
+})();
+</script>
+</body>
+</html>

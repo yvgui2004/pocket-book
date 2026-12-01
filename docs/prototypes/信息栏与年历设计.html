@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>记账本 · 信息栏与年历设计</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: #EDEFF3;
+    color: #17191C;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  .stage { max-width: 1240px; margin: 0 auto; padding: 44px 28px 80px; }
+
+  .page-head { margin-bottom: 8px; }
+  .eyebrow {
+    font-size: 11px; font-weight: 600; letter-spacing: .14em;
+    color: #6B7280; margin-bottom: 8px;
+  }
+  .page-head h1 {
+    margin: 0 0 8px; font-size: 28px; font-weight: 700; letter-spacing: -0.02em;
+  }
+  .page-head p {
+    margin: 0; font-size: 13px; color: #6B7280; line-height: 1.75; max-width: 760px;
+  }
+  .toc { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+  .toc a {
+    text-decoration: none; font-size: 12px; font-weight: 500; color: #4B5160;
+    background: #fff; border: 1px solid #DBDFE6; border-radius: 99px;
+    padding: 6px 13px; transition: border-color .15s, color .15s;
+  }
+  .toc a:hover { border-color: #B9BFCA; color: #17191C; }
+
+  section { margin-top: 60px; }
+  .sec-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .sec-head h2 {
+    margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.01em;
+  }
+  .sec-head .tag {
+    font-size: 11px; font-weight: 600; color: #4F6BFF; background: #E9EDFF;
+    border-radius: 99px; padding: 2px 8px;
+  }
+  .sec-note {
+    margin: 8px 0 0; font-size: 12px; color: #6B7280; line-height: 1.75; max-width: 820px;
+  }
+
+  /* ---------- 深色 App 片段（通用 token） ---------- */
+  .appdark {
+    --bg: #0F1115; --surface: #181B20; --text: #E6E8EB; --sub: #8B9199;
+    --line: #262A31; --accent: #6B85FF; --accent-strong: #85A0FF;
+    --accent-soft: #1B2340; --warn: #FF6369; --warn-soft: #3A1F22;
+    background: var(--bg); color: var(--text); font-size: 13px;
+  }
+  .icon-btn {
+    width: 30px; height: 30px; display: grid; place-items: center;
+    border: none; background: transparent; color: var(--sub);
+    border-radius: 8px; padding: 0; flex: none;
+  }
+  .icon-btn svg { display: block; }
+  .icon-btn.arrow { width: 28px; height: 28px; }
+  .spacer { flex: 1; }
+  .bar {
+    height: 6px; margin-top: 9px; border-radius: 99px;
+    background: var(--line); overflow: hidden;
+  }
+  .bar i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+  .bar i.over { background: var(--warn); }
+  .pill {
+    margin-left: 3px; padding: 1px 6px; border-radius: 999px;
+    font-size: 10px; font-weight: 600; line-height: 1.55;
+    background: var(--accent-soft); color: var(--accent);
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+
+  /* ---------- 信息栏片段 ---------- */
+  .frag-row { display: flex; flex-wrap: wrap; gap: 26px 24px; margin-top: 20px; }
+  .frag-col { width: 360px; flex: none; }
+  .demo-label {
+    display: flex; align-items: baseline; gap: 7px; margin-bottom: 8px;
+    font-size: 12.5px; font-weight: 700;
+  }
+  .demo-label .no {
+    width: 18px; height: 18px; border-radius: 6px; background: #17191C; color: #fff;
+    font-size: 10px; display: inline-grid; place-items: center; font-weight: 600;
+    transform: translateY(2px);
+  }
+  .demo-label .meta { font-size: 11px; font-weight: 500; color: #6B7280; }
+  .frag {
+    border-radius: 16px; padding: 12px 16px 14px;
+    box-shadow: 0 1px 2px rgba(15,17,21,.10), 0 10px 30px rgba(15,17,21,.10);
+  }
+  .frag .card {
+    margin-top: 6px; padding: 10px 12px 12px;
+    background: var(--surface); border-radius: 12px;
+  }
+  .budget-row {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 12px; color: var(--sub);
+  }
+  .budget-row .val {
+    display: flex; align-items: baseline; gap: 4px;
+    white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+  .budget-row b { font-weight: 600; color: var(--text); }
+  .budget-row em { font-style: normal; color: var(--sub); }
+  .gap12 { height: 12px; }
+  .list-head {
+    display: flex; justify-content: space-between; margin-top: 12px;
+    font-size: 11px; color: var(--sub); font-variant-numeric: tabular-nums;
+  }
+  .t-entry { display: flex; align-items: center; height: 34px; }
+  .t-entry .e-name { flex: 1; font-size: 13px; color: var(--text); }
+  .t-entry .e-amt { font-size: 13px; font-variant-numeric: tabular-nums; }
+  .t-entry .del-x {
+    width: 22px; height: 22px; margin-left: 4px; padding: 0;
+    display: grid; place-items: center; border: none; background: transparent;
+    color: var(--sub);
+  }
+
+  /* ① 现有表 */
+  .info-grid {
+    margin-top: 10px;
+    display: grid; grid-template-columns: auto 1fr 1fr;
+    align-items: baseline; row-gap: 5px; column-gap: 14px;
+  }
+  .info-h { font-size: 10px; color: var(--sub); text-align: right; white-space: nowrap; }
+  .info-scope { font-size: 11px; color: var(--sub); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .info-scope b { color: var(--text); font-weight: 600; }
+  .info-money {
+    font-size: 12px; font-weight: 600; text-align: right;
+    white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+
+  /* ② 卡内第三行 */
+  .icl {
+    display: flex; align-items: baseline; gap: 5px; margin-top: 7px;
+    font-size: 10px; color: var(--sub); white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .icl b { color: var(--text); font-weight: 600; }
+  .dotsep { opacity: .55; }
+
+  /* ③ 分段数据卡 */
+  .stat-card { margin-top: 10px; background: var(--surface); border-radius: 12px; padding: 9px 0 10px; }
+  .stat-row { display: grid; grid-template-columns: .85fr 1.1fr 1.05fr; }
+  .stat-row + .stat-row { border-top: 1px solid var(--line); margin-top: 9px; padding-top: 9px; }
+  .stat-cell { padding: 0 12px; border-left: 1px solid var(--line); min-width: 0; }
+  .stat-cell:first-child { border-left: none; }
+  .sc-cap { font-size: 9.5px; line-height: 1.2; color: var(--sub); white-space: nowrap; }
+  .sc-val {
+    margin-top: 3px; font-size: 12.5px; font-weight: 600; line-height: 1.25;
+    white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+  .sc-val .u { margin-left: 2px; font-size: 10px; font-weight: 500; color: var(--sub); }
+
+  /* ④ 胶囊组 */
+  .pill-grid {
+    margin-top: 10px; display: grid;
+    grid-template-columns: .82fr 1.15fr 1.05fr; gap: 6px;
+  }
+  .chip {
+    display: flex; align-items: baseline; gap: 5px;
+    background: #20242B; border-radius: 8px; padding: 6px 8px;
+    font-size: 10px; color: var(--sub); white-space: nowrap; overflow: hidden;
+  }
+  .chip b {
+    font-size: 11.5px; font-weight: 600; color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ⑤ 色条事实行 */
+  .fact-rows { margin-top: 11px; display: flex; flex-direction: column; gap: 7px; }
+  .fact-row {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 10.5px; color: var(--sub); white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .fact-row .fb {
+    width: 2px; height: 12px; border-radius: 2px; flex: none;
+    background: var(--accent); opacity: .55;
+  }
+  .fact-row .scope { font-size: 10.5px; font-weight: 600; color: var(--text); }
+  .fact-row b {
+    font-size: 11px; font-weight: 600; color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- 手机框 ---------- */
+  .phone-row { display: flex; gap: 24px; margin-top: 22px; flex-wrap: wrap; }
+  .phone-col { width: 376px; flex: none; }
+  .phone {
+    position: relative; width: 376px; height: 816px;
+    border: 8px solid #15171A; border-radius: 42px;
+    box-shadow: 0 0 0 2px #2C2F34, 0 22px 52px rgba(15,17,21,.22);
+    overflow: hidden; background: var(--bg); color: var(--text);
+    font-size: 13px;
+  }
+  .screen {
+    position: relative; width: 100%; height: 100%;
+    padding: 10px 16px 8px; overflow: hidden;
+    background: var(--bg);
+  }
+  .demo-note {
+    margin: 12px 2px 0; font-size: 11.5px; line-height: 1.7; color: #6B7280;
+  }
+  .demo-note b { color: #3D4350; font-weight: 600; }
+
+  /* ---------- 账单页 ---------- */
+  .bills { display: flex; flex-direction: column; height: 100%; }
+  .b-head { display: flex; align-items: center; height: 38px; flex: none; }
+  .month-label {
+    width: 94px; text-align: center; font-size: 13px; font-weight: 600;
+    letter-spacing: -0.01em; white-space: nowrap;
+    display: flex; align-items: center; justify-content: center; gap: 3px;
+  }
+  .caret {
+    width: 0; height: 0; flex: none;
+    border-left: 3.5px solid transparent;
+    border-right: 3.5px solid transparent;
+    border-top: 4px solid var(--sub);
+  }
+  .b-nav { height: 30px; display: flex; align-items: center; justify-content: center; gap: 2px; flex: none; }
+  .b-nav b { min-width: 84px; text-align: center; font-size: 13px; font-weight: 600; }
+  .weekdays { display: grid; grid-template-columns: repeat(7, 1fr); margin-top: 3px; flex: none; }
+  .weekdays span { text-align: center; font-size: 10px; line-height: 1.2; color: var(--sub); }
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 4px; flex: none; }
+  .cell {
+    position: relative; height: 44px; border-radius: 8px;
+    background: var(--surface); border: 1px solid var(--line);
+  }
+  .cell.ghost { visibility: hidden; border: none; background: transparent; }
+  .dnum { position: absolute; top: 4px; left: 6px; font-size: 10px; line-height: 1; color: var(--sub); }
+  .damt {
+    position: absolute; bottom: 4px; right: 5px; font-size: 8.5px; line-height: 1;
+    font-weight: 600; font-variant-numeric: tabular-nums;
+  }
+  .cell.tier-0 { background: #1B3D2B; border-color: #2A5A3E; }
+  .cell.tier-0 .dnum, .cell.tier-0 .damt { color: #7ED9A6; }
+  .cell.tier-1 { background: #3A3018; border-color: #55461F; }
+  .cell.tier-1 .dnum, .cell.tier-1 .damt { color: #E8C766; }
+  .cell.tier-2 { background: #43261A; border-color: #5F3722; }
+  .cell.tier-2 .dnum, .cell.tier-2 .damt { color: #F2A06A; }
+  .cell.tier-3 { background: #442025; border-color: #6A2E34; }
+  .cell.tier-3 .dnum, .cell.tier-3 .damt { color: #F19A9A; }
+  .cell.sel { border: 1.5px solid var(--accent); }
+  .cell.sel .dnum { color: var(--accent); font-weight: 700; }
+  .legend { display: flex; align-items: center; gap: 4px; margin-top: 6px; font-size: 10px; color: var(--sub); flex: none; }
+  .dot { width: 9px; height: 9px; border-radius: 3px; margin-right: 2px; flex: none; }
+  .dot.d0 { background: #1B3D2B; } .dot.d1 { background: #3A3018; }
+  .dot.d2 { background: #43261A; } .dot.d3 { background: #442025; }
+  .legend-budget { margin-left: auto; }
+  .day-detail { flex: 1; min-height: 0; display: flex; flex-direction: column; margin-top: 4px; }
+  .dd-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 11px; color: var(--sub); flex: none;
+  }
+  .dd-total { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+  .b-entry { display: flex; align-items: center; height: 32px; }
+  .b-entry .e-name { flex: 1; font-size: 13px; color: var(--text); }
+  .b-entry .e-amt { font-size: 13px; margin-left: 8px; font-variant-numeric: tabular-nums; }
+  .add-link {
+    height: 26px; align-self: flex-end; flex: none;
+    display: flex; align-items: center; gap: 4px;
+    border: none; background: transparent; color: var(--accent);
+    font-size: 12px; padding: 0 4px;
+  }
+  .summary {
+    margin-top: 6px; padding: 9px 12px 10px; flex: none;
+    background: var(--surface); border-radius: 12px;
+  }
+  .sum-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--sub); }
+  .sum-row b { color: var(--text); font-weight: 600; }
+  .sum-row em { font-style: normal; color: var(--sub); }
+  .sum-foot {
+    display: flex; justify-content: space-between; margin-top: 6px;
+    font-size: 10px; color: var(--sub);
+  }
+  .sum-foot b { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+
+  /* ---------- 年历弹层 A ---------- */
+  .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.46); z-index: 2; }
+  .sheet {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 3;
+    background: var(--surface); border-radius: 18px 18px 0 0;
+    padding: 8px 14px 18px;
+    box-shadow: 0 -14px 44px rgba(0,0,0,.45);
+  }
+  .sheet.tall { top: 36px; bottom: 0; border-radius: 18px; padding-bottom: 14px; overflow: hidden; }
+  .handle { width: 36px; height: 4px; border-radius: 99px; background: var(--line); margin: 0 auto 9px; }
+  .sh-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px; }
+  .sh-year { display: flex; align-items: center; gap: 1px; font-size: 13px; font-weight: 600; }
+  .sh-year .icon-btn { width: 26px; height: 26px; }
+  .sh-sum { font-size: 10px; color: var(--sub); font-variant-numeric: tabular-nums; }
+  .sh-sum b { color: var(--text); font-weight: 600; }
+  .ygrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .ym {
+    background: var(--bg); border: 1px solid transparent; border-radius: 9px;
+    padding: 7px 8px 8px; display: flex; flex-direction: column; gap: 2px; min-width: 0;
+  }
+  .ym span { font-size: 9.5px; color: var(--sub); white-space: nowrap; }
+  .ym b { font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ym b.dim { color: var(--sub); font-weight: 500; }
+  .ym.sel { border-color: var(--accent); background: var(--accent-soft); }
+  .ym.sel span { color: var(--accent); }
+  .ym.over b { color: var(--warn); }
+  .ym.future { opacity: .42; }
+  .ybar { height: 3px; border-radius: 99px; background: var(--line); overflow: hidden; margin-top: 3px; }
+  .ybar i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+  .ybar i.over { background: var(--warn); }
+  .mini-wrap {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px;
+    min-height: 0; overflow: hidden;
+  }
+  .sheet.tall .mini-wrap { height: calc(100% - 96px); }
+  .mini {
+    background: var(--bg); border-radius: 9px; padding: 6px 8px 7px; min-width: 0;
+  }
+  .mini.future { opacity: .45; }
+  .mini-h {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 9.5px; color: var(--sub); margin-bottom: 3px;
+    font-variant-numeric: tabular-nums;
+  }
+  .mini-h b { font-size: 9.5px; font-weight: 600; color: var(--text); }
+  .mini-grid { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+  .mini-grid span {
+    height: 10.5px; line-height: 10.5px; font-size: 7.5px;
+    color: #5A6068; border-radius: 2px;
+  }
+  .mini-grid span.wd { font-size: 7px; color: var(--sub); line-height: 10px; height: 10px; }
+  .mini-grid span.on { background: var(--accent-soft); color: var(--accent); }
+  .mini-grid span.hot { background: var(--warn-soft); color: var(--warn); }
+  .mini-grid span.sel { background: var(--accent); color: #0B0D10; font-weight: 700; }
+
+  /* ---------- 年视图 D ---------- */
+  .seg2 {
+    display: flex; gap: 2px; padding: 2px;
+    background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+  }
+  .seg2 span {
+    height: 20px; padding: 0 9px; border-radius: 6px;
+    display: grid; place-items: center; font-size: 11px; color: var(--sub);
+  }
+  .seg2 span.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .year-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .year-sum {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-top: 4px; font-size: 11px; color: var(--sub); flex: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .year-sum b { font-size: 12px; font-weight: 600; color: var(--text); }
+  .ygrid2 {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    margin-top: 10px; flex: 1; min-height: 0;
+    grid-auto-rows: minmax(0, 1fr);
+  }
+  .ycard {
+    background: var(--surface); border: 1px solid transparent; border-radius: 10px;
+    padding: 9px 11px 10px; display: flex; flex-direction: column; gap: 3px;
+    justify-content: center; min-width: 0; min-height: 0;
+  }
+  .ycard .ymm { font-size: 10px; color: var(--sub); white-space: nowrap; }
+  .ycard b {
+    font-size: 16px; font-weight: 700; letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .ycard .ysub {
+    font-size: 9.5px; color: var(--sub); white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .ycard b.dim { color: var(--sub); font-weight: 500; }
+  .ycard.now { border-color: var(--accent); }
+  .ycard.over b { color: var(--warn); }
+  .ycard.future { opacity: .42; }
+  .ycard .ybar { margin-top: 7px; }
+  .year-foot {
+    display: flex; justify-content: space-between; margin-top: 8px;
+    font-size: 10px; color: var(--sub); flex: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .year-view .mini-wrap.two { flex: 1; }
+
+  .board-foot {
+    margin-top: 70px; padding-top: 18px; border-top: 1px solid #DBDFE6;
+    font-size: 11px; color: #8B9199; line-height: 1.8;
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <header class="page-head">
+    <div class="eyebrow">POCKET BOOK · DESIGN EXPLORATION</div>
+    <h1>信息栏 5 版 · 年历 6 版</h1>
+    <p>
+      深色主题，内容区 360×800，数值取自 2026-11-29 演示数据（本月已花 ¥903.42 / ¥1200，本周已花 ¥22.26 / ¥80）。
+      信息栏是主页「本周已花」和「今日」之间的那两行；年历分 A（账单页月份标签弹层）和 D（账单页月/年切换）两个入口，各自配甲（月度汇总）、乙（迷你月历）、丙（汇总 + 预算条）三种内容。
+    </p>
+    <nav class="toc">
+      <a href="#info">① 信息栏 5 版</a>
+      <a href="#year-a">② 年历 A · 弹层 3 版</a>
+      <a href="#year-d">③ 年历 D · 月/年切换 3 版</a>
+    </nav>
+  </header>
+
+  <section id="info">
+    <div class="sec-head">
+      <h2>1 · 主页信息栏</h2>
+      <span class="tag">5 版</span>
+    </div>
+    <p class="sec-note">
+      同一个数据块（本月余 / 每日可用 / 日均消费，本周同理），五种排法。②把数据并进预算卡，其余四版留在卡片和「今日」之间。
+    </p>
+    <div class="frag-row">
+      <div class="frag-col">
+        <div class="demo-label"><span class="no">1</span>对照 · 3×3 表 <span class="meta">当前 v3</span></div>
+        <div class="frag appdark" data-info="1"></div>
+        <p class="demo-note">列头 + 两行数据，金额右对齐。整齐但表头只出现一次，左列偏空。</p>
+      </div>
+      <div class="frag-col">
+        <div class="demo-label"><span class="no">2</span>并入预算卡 <span class="meta">推荐</span></div>
+        <div class="frag appdark" data-info="2"></div>
+        <p class="demo-note">数据跟着对应月份/周走，去掉独立块，整页省约 25px，信息不再浮在外面。</p>
+      </div>
+      <div class="frag-col">
+        <div class="demo-label"><span class="no">3</span>分段数据卡</div>
+        <div class="frag appdark" data-info="3"></div>
+        <p class="demo-note">三列竖分隔线，标签在上数值在下，放进一张 surface 卡里。</p>
+      </div>
+      <div class="frag-col">
+        <div class="demo-label"><span class="no">4</span>胶囊组</div>
+        <div class="frag appdark" data-info="4"></div>
+        <p class="demo-note">每个数据一个胶囊，边界最清楚，但六个胶囊略碎。</p>
+      </div>
+      <div class="frag-col">
+        <div class="demo-label"><span class="no">5</span>色条事实行</div>
+        <div class="frag appdark" data-info="5"></div>
+        <p class="demo-note">两行「事实句」，行首色条给锚点，点号分隔三段数据。</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="year-a">
+    <div class="sec-head">
+      <h2>2 · 年历 A · 账单页月份标签 → 弹层</h2>
+      <span class="tag">入口不变</span>
+    </div>
+    <p class="sec-note">
+      点账单页标题「2026年11月」弹出年历，底部弹层保留日历上下文。甲、丙是常规高度弹层；乙信息量最大，弹层接近全高。
+    </p>
+    <div class="phone-row">
+      <div class="phone-col">
+        <div class="demo-label"><span class="no">A</span>甲 · 4×3 月卡 <span class="meta">约 250px 高</span></div>
+        <div class="phone appdark">
+          <div class="screen">
+            <div class="bills" data-bills></div>
+            <div class="scrim"></div>
+            <div class="sheet" data-sheet="jia"></div>
+          </div>
+        </div>
+        <p class="demo-note"><b>一眼看全年</b>，每月总额一目了然，点月即跳转；不遮账单页太多。</p>
+      </div>
+      <div class="phone-col">
+        <div class="demo-label"><span class="no">A</span>乙 · 12 个迷你月历 <span class="meta">近全高</span></div>
+        <div class="phone appdark">
+          <div class="screen">
+            <div class="bills" data-bills></div>
+            <div class="scrim"></div>
+            <div class="sheet tall" data-sheet="yi"></div>
+          </div>
+        </div>
+        <p class="demo-note">能看每天的花钱节奏（色块 = 当日消费，红 = 高消费），但格子小、信息密度高。</p>
+      </div>
+      <div class="phone-col">
+        <div class="demo-label"><span class="no">A</span>丙 · 月卡 + 预算条 <span class="meta">约 300px 高</span></div>
+        <div class="phone appdark">
+          <div class="screen">
+            <div class="bills" data-bills></div>
+            <div class="scrim"></div>
+            <div class="sheet" data-sheet="bing"></div>
+          </div>
+        </div>
+        <p class="demo-note">比甲多一条 3px 预算进度条，哪个月花超了一眼能看出来（4 月标红）。</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="year-d">
+    <div class="sec-head">
+      <h2>3 · 年历 D · 账单页「月 / 年」切换</h2>
+      <span class="tag">同页切换</span>
+    </div>
+    <p class="sec-note">
+      账单页头部加 月/年 分段控件，切到「年」时整页变成年度视图，不需要弹层；切换零跳转，但会占用日历页的空间。
+    </p>
+    <div class="phone-row">
+      <div class="phone-col">
+        <div class="demo-label"><span class="no">D</span>甲 · 2×6 月卡</div>
+        <div class="phone appdark"><div class="screen" data-dphone="jia"></div></div>
+        <p class="demo-note">和账单列表同页，12 个月卡铺满整页，每格带「有支出天数 + 日均」。</p>
+      </div>
+      <div class="phone-col">
+        <div class="demo-label"><span class="no">D</span>乙 · 2 列迷你月历</div>
+        <div class="phone appdark"><div class="screen" data-dphone="yi"></div></div>
+        <p class="demo-note">信息最全，12 个月全部平铺、不用滚；但整页替换掉日历，页面更重。</p>
+      </div>
+      <div class="phone-col">
+        <div class="demo-label"><span class="no">D</span>丙 · 月卡 + 预算条</div>
+        <div class="phone appdark"><div class="screen" data-dphone="bing"></div></div>
+        <p class="demo-note">年度对比最直观：超支月标红，进度条直接看出花到哪。</p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="board-foot">
+    记账本 · 设计备选稿 · 2026-11-29<br>
+    年历的月份点击、翻年、跳转逻辑已在上一版搜索原型里验证；这一版只比较视觉与信息结构。
+  </footer>
+</div>
+
+<script>
+(function () {
+  var TODAY = { y: 2026, m: 11, d: 29 };
+  var BUDGET = 1200;
+  var YEAR = 2026;
+  var TOTALS = { 1: 820.40, 2: 650, 3: 0, 4: 1203.20, 5: 980.50, 6: 0,
+                 7: 1150, 8: 760.30, 9: 1090.80, 10: 900, 11: 903.42, 12: 0 };
+  var YEAR_TOTAL = 8458.62;
+
+  var ICON = {
+    prev: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
+    next: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>',
+    back: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
+    search: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>',
+    x: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>',
+    plus: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'
+  };
+
+  function trim(v) { return Math.abs(v - Math.round(v)) < 0.005 ? String(Math.round(v)) : v.toFixed(2); }
+  function yuan(v) { return '¥' + trim(v); }
+
+  var DAYS = {};
+  function dayMap(m) {
+    if (DAYS[m]) return DAYS[m];
+    var dim = new Date(YEAR, m, 0).getDate();
+    var arr = new Array(dim + 1).fill(0);
+    var total = TOTALS[m];
+    if (total > 0) {
+      var s = m * 7919 + 17;
+      var rnd = function () { s = (s * 16807) % 2147483647; return s / 2147483647; };
+      var active = Math.max(8, Math.round(dim * (0.55 + 0.25 * rnd())));
+      var idx = [];
+      while (idx.length < active) {
+        var d = 1 + Math.floor(rnd() * dim);
+        if (idx.indexOf(d) < 0) idx.push(d);
+      }
+      var ws = [], wsum = 0;
+      for (var i = 0; i < idx.length; i++) { var w = 0.35 + rnd() * 1.65; ws.push(w); wsum += w; }
+      for (var j = 0; j < idx.length; j++) {
+        arr[idx[j]] = Math.round(total * ws[j] / wsum * 100) / 100;
+      }
+    }
+    if (m === 11) arr[29] = 22.26;
+    DAYS[m] = arr;
+    return arr;
+  }
+  function tierOf(a) { return a <= 20 ? 0 : a <= 40 ? 1 : a <= 80 ? 2 : 3; }
+  function shortAmt(v) { return v >= 1000 ? (v / 1000).toFixed(1) + 'k' : String(Math.round(v)); }
+
+  var ROWS = [
+    { label: '本月已花', spent: '903.42', budget: '1200', pill: '余 297', pct: 75.3,
+      scope: '本月', days: 2, daily: '148.29', avg: '31.15' },
+    { label: '本周已花', spent: '22.26', budget: '80', pill: '余 58', pct: 27.8,
+      scope: '本周', days: 2, daily: '28.87', avg: '22.26' }
+  ];
+
+  function budgetRow(r) {
+    return '<div class="budget-row"><span>' + r.label + '</span>' +
+      '<span class="val"><b>¥' + r.spent + '</b><em> / ¥' + r.budget + '</em>' +
+      '<span class="pill">' + r.pill + '</span></span></div>';
+  }
+  function inlineLine(r) {
+    return '<div class="icl"><span>余 <b>' + r.days + '</b> 天</span>' +
+      '<span class="dotsep">·</span><span>每日可用 <b>¥' + r.daily + '</b></span>' +
+      '<span class="dotsep">·</span><span>日均消费 <b>¥' + r.avg + '</b></span></div>';
+  }
+  function card(withInline) {
+    var html = '<div class="card">';
+    ROWS.forEach(function (r, i) {
+      html += budgetRow(r);
+      html += '<div class="bar"><i style="width:' + r.pct + '%"></i></div>';
+      if (withInline) html += inlineLine(r);
+      if (i === 0 && !withInline) html += '<div class="gap12"></div>';
+      if (i === 0 && withInline) html += '<div class="gap12"></div>';
+    });
+    return html + '</div>';
+  }
+
+  function infoGrid() {
+    return '<div class="info-grid">' +
+      '<div class="info-h"></div><div class="info-h">每日可用</div><div class="info-h">日均消费</div>' +
+      '<div class="info-scope">本月余 <b>2</b> 天</div><div class="info-money">¥148.29</div><div class="info-money">¥31.15</div>' +
+      '<div class="info-scope">本周余 <b>2</b> 天</div><div class="info-money">¥28.87</div><div class="info-money">¥22.26</div>' +
+      '</div>';
+  }
+
+  function statCard() {
+    function cell(cap, val, unit) {
+      return '<div class="stat-cell"><div class="sc-cap">' + cap + '</div>' +
+        '<div class="sc-val">' + val + (unit ? '<span class="u">' + unit + '</span>' : '') + '</div></div>';
+    }
+    return '<div class="stat-card">' +
+      '<div class="stat-row">' + cell('本月余', '2', '天') + cell('每日可用', '¥148.29') + cell('日均消费', '¥31.15') + '</div>' +
+      '<div class="stat-row">' + cell('本周余', '2', '天') + cell('每日可用', '¥28.87') + cell('日均消费', '¥22.26') + '</div>' +
+      '</div>';
+  }
+
+  function pillGrid() {
+    function chip(label, val) { return '<div class="chip"><span>' + label + '</span><b>' + val + '</b></div>'; }
+    return '<div class="pill-grid">' +
+      chip('本月余', '2 天') + chip('每日可用', '¥148.29') + chip('日均消费', '¥31.15') +
+      chip('本周余', '2 天') + chip('每日可用', '¥28.87') + chip('日均消费', '¥22.26') +
+      '</div>';
+  }
+
+  function factRows() {
+    function row(r) {
+      return '<div class="fact-row"><i class="fb"></i><span class="scope">' + r.scope + '</span>' +
+        '<span>余 <b>' + r.days + '</b> 天</span><span class="dotsep">·</span>' +
+        '<span>每日可用 <b>¥' + r.daily + '</b></span><span class="dotsep">·</span>' +
+        '<span>日均消费 <b>¥' + r.avg + '</b></span></div>';
+    }
+    return '<div class="fact-rows">' + ROWS.map(row).join('') + '</div>';
+  }
+
+  function listBlock() {
+    return '<div class="list-head"><span>今日</span><span>¥22.26</span></div>' +
+      '<div class="t-entry"><span class="e-name">包子豆浆</span><span class="e-amt">¥5.50</span>' +
+      '<button class="del-x">' + ICON.x + '</button></div>' +
+      '<div class="t-entry"><span class="e-name">麻辣烫</span><span class="e-amt">¥16.76</span>' +
+      '<button class="del-x">' + ICON.x + '</button></div>';
+  }
+
+  function fragment(v) {
+    var html = card(v === 2);
+    if (v === 1) html += infoGrid();
+    if (v === 3) html += statCard();
+    if (v === 4) html += pillGrid();
+    if (v === 5) html += factRows();
+    return html + listBlock();
+  }
+
+  /* ---------- 账单页 ---------- */
+  function billsMonth() {
+    var map = dayMap(11);
+    var dim = 30;
+    var first = new Date(YEAR, 10, 1).getDay(); // 0 = Sunday
+    var offset = (first + 6) % 7;               // Monday-first
+    var rows = Math.ceil((offset + dim) / 7);
+    var cells = '';
+    for (var i = 0; i < rows * 7; i++) {
+      var d = i - offset + 1;
+      if (d < 1 || d > dim) { cells += '<div class="cell ghost"></div>'; continue; }
+      var amt = map[d];
+      var cls = ['cell'];
+      if (amt > 0) cls.push('tier-' + tierOf(amt));
+      if (d === 29) cls.push('sel');
+      cells += '<div class="' + cls.join(' ') + '">' +
+        '<span class="dnum">' + d + '</span>' +
+        (amt > 0 ? '<span class="damt">' + shortAmt(amt) + '</span>' : '') + '</div>';
+    }
+    return '<div class="b-head">' +
+        '<button class="icon-btn">' + ICON.back + '</button>' +
+        '<span class="spacer"></span>' +
+        '<button class="icon-btn arrow">' + ICON.prev + '</button>' +
+        '<span class="month-label">2026年11月<i class="caret"></i></span>' +
+        '<button class="icon-btn arrow">' + ICON.next + '</button>' +
+        '<span class="spacer"></span>' +
+        '<button class="icon-btn">' + ICON.search + '</button>' +
+      '</div>' +
+      '<div class="weekdays">' + ['一','二','三','四','五','六','日'].map(function (d) { return '<span>' + d + '</span>'; }).join('') + '</div>' +
+      '<div class="cal">' + cells + '</div>' +
+      '<div class="legend"><span>低</span><span class="dot d0"></span><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span><span>高</span>' +
+        '<span class="legend-budget">按日预算 ¥40</span></div>' +
+      '<div class="day-detail">' +
+        '<div class="dd-head"><span>11月29日 周日</span><span class="dd-total">¥22.26</span></div>' +
+        '<div class="b-entry"><span class="e-name">包子豆浆</span><span class="e-amt">¥5.50</span>' +
+          '<button class="del-x">' + ICON.x + '</button></div>' +
+        '<div class="b-entry"><span class="e-name">麻辣烫</span><span class="e-amt">¥16.76</span>' +
+          '<button class="del-x">' + ICON.x + '</button></div>' +
+        '<button class="add-link">' + ICON.plus + '补记一笔</button>' +
+      '</div>' +
+      '<div class="summary">' +
+        '<div class="sum-row"><span>本月已花</span><span><b>¥903.42</b><em> / ¥1200</em></span></div>' +
+        '<div class="bar"><i style="width:75.3%"></i></div>' +
+        '<div class="sum-foot"><span>剩余 <b>¥296.58</b></span><span>日均 ¥30.11</span></div>' +
+      '</div>';
+  }
+
+  /* ---------- 年历单元格 ---------- */
+  function monthCell(m, withBar) {
+    var t = TOTALS[m];
+    var cls = ['ym'];
+    if (m === 11) cls.push('sel');
+    if (t > BUDGET) cls.push('over');
+    if (m === 12) cls.push('future');
+    var val = t > 0 ? yuan(t) : '—';
+    var html = '<div class="' + cls.join(' ') + '"><span>' + m + '月</span>' +
+      '<b' + (t > 0 ? '' : ' class="dim"') + '>' + val + '</b>';
+    if (withBar) {
+      html += '<div class="ybar"' + (t > 0 ? '' : ' style="background:transparent"') + '><i class="' +
+        (t > BUDGET ? 'over' : '') + '" style="width:' +
+        Math.min(100, t / BUDGET * 100).toFixed(0) + '%"></i></div>';
+    }
+    return html + '</div>';
+  }
+
+  function monthList(withBar) {
+    var out = '';
+    for (var m = 1; m <= 12; m++) out += monthCell(m, withBar);
+    return out;
+  }
+
+  function miniMonth(m) {
+    var map = dayMap(m);
+    var dim = new Date(YEAR, m, 0).getDate();
+    var first = new Date(YEAR, m - 1, 1).getDay();
+    var offset = (first + 6) % 7;
+    var cells = ['一','二','三','四','五','六','日'].map(function (w) {
+      return '<span class="wd">' + w + '</span>';
+    }).join('');
+    for (var i = 0; i < offset; i++) cells += '<span></span>';
+    for (var d = 1; d <= dim; d++) {
+      var a = map[d], cls = '';
+      if (a > 0) cls = a > 80 ? 'hot' : 'on';
+      if (m === 11 && d === 29) cls = 'sel';
+      cells += '<span class="' + cls + '">' + d + '</span>';
+    }
+    return '<div class="mini' + (m === 12 ? ' future' : '') + '"><div class="mini-h"><span>' + m + '月</span>' +
+      '<b>' + (TOTALS[m] > 0 ? yuan(TOTALS[m]) : '—') + '</b></div>' +
+      '<div class="mini-grid">' + cells + '</div></div>';
+  }
+
+  function miniMonths() {
+    var out = '';
+    for (var m = 1; m <= 12; m++) out += miniMonth(m);
+    return out;
+  }
+
+  function yearCards(withBar) {
+    var out = '';
+    for (var m = 1; m <= 12; m++) {
+      var t = TOTALS[m];
+      var map = dayMap(m);
+      var active = 0;
+      for (var d = 1; d < map.length; d++) if (map[d] > 0) active++;
+      var cls = ['ycard'];
+      if (t > BUDGET) cls.push('over');
+      if (m === 12) cls.push('future');
+      if (m === 11) cls.push('now');
+      var html = '<div class="' + cls.join(' ') + '">' +
+        '<span class="ymm">' + m + '月</span>' +
+        '<b' + (t > 0 ? '' : ' class="dim"') + '>' + (t > 0 ? yuan(t) : '—') + '</b>' +
+        '<span class="ysub">' +
+          (t > 0 ? active + ' 天 · 日均 ' + yuan(Math.round(t / active)) : '暂无记录') +
+        '</span>';
+      if (withBar) {
+        html += '<div class="ybar"' + (t > 0 ? '' : ' style="background:transparent"') + '><i class="' +
+          (t > BUDGET ? 'over' : '') + '" style="width:' +
+          Math.min(100, t / BUDGET * 100).toFixed(0) + '%"></i></div>';
+      }
+      out += html + '</div>';
+    }
+    return out;
+  }
+
+  function sheetHead() {
+    return '<div class="handle"></div>' +
+      '<div class="sh-head">' +
+        '<div class="sh-year"><button class="icon-btn">' + ICON.prev + '</button>' +
+          '<span>2026年</span><button class="icon-btn">' + ICON.next + '</button></div>' +
+        '<div class="sh-sum">年度 <b>¥8,458.62</b></div>' +
+      '</div>';
+  }
+
+  function sheet(kind) {
+    var head = sheetHead();
+    if (kind === 'jia') return head + '<div class="ygrid">' + monthList(false) + '</div>';
+    if (kind === 'bing') return head + '<div class="ygrid">' + monthList(true) + '</div>';
+    return head + '<div class="mini-wrap">' + miniMonths() + '</div>';
+  }
+
+  /* ---------- 年视图 D ---------- */
+  function yearSum() {
+    return '<div class="year-sum"><span>年度已花 <b>¥8,458.62</b></span>' +
+      '<span>月均 <b>¥769</b></span></div>';
+  }
+
+  function yearView(kind) {
+    var sum = yearSum();
+    if (kind === 'yi') {
+      return '<div class="year-view">' + sum + '<div class="mini-wrap two">' + miniMonths() + '</div></div>';
+    }
+    var withBar = kind === 'bing';
+    return '<div class="year-view">' + sum +
+      '<div class="ygrid2">' + yearCards(withBar) + '</div>' +
+      '<div class="year-foot"><span>最高 4 月 ¥1,203.20</span><span>最低 2 月 ¥650</span></div>' +
+      '</div>';
+  }
+
+  function dPhone(kind) {
+    return '<div class="bills">' +
+      '<div class="b-head">' +
+        '<button class="icon-btn">' + ICON.back + '</button>' +
+        '<span class="spacer"></span>' +
+        '<div class="seg2"><span>月</span><span class="on">年</span></div>' +
+        '<span class="spacer"></span>' +
+        '<button class="icon-btn">' + ICON.search + '</button>' +
+      '</div>' +
+      '<div class="b-nav"><button class="icon-btn arrow">' + ICON.prev + '</button>' +
+        '<b>2026年</b><button class="icon-btn arrow">' + ICON.next + '</button></div>' +
+      yearView(kind) +
+    '</div>';
+  }
+
+  /* ---------- 填充 ---------- */
+  document.querySelectorAll('[data-info]').forEach(function (el) {
+    el.innerHTML = fragment(Number(el.dataset.info));
+  });
+  document.querySelectorAll('[data-bills]').forEach(function (el) {
+    el.innerHTML = billsMonth();
+  });
+  document.querySelectorAll('[data-sheet]').forEach(function (el) {
+    el.innerHTML = sheet(el.dataset.sheet);
+  });
+  document.querySelectorAll('[data-dphone]').forEach(function (el) {
+    el.innerHTML = dPhone(el.dataset.dphone);
+  });
+})();
+</script>
+</body>
+</html>

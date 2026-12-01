@@ -46,3 +46,9 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# 安装包与压缩包：发版走 GitHub Releases，不入库
+*.apk
+*.aab
+*.zip
+*.7z
