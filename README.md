@@ -100,3 +100,7 @@ Data lives only on the device (SQLite); uninstalling clears it.
 ## Tech
 
 Flutter 3 (Dart), sqflite, and a hand-written input parser. Structure: `lib/parser.dart` (text → entries), `lib/db.dart` (storage), `lib/app_state.dart` (budget & stats), `lib/pages/` (three screens plus search). Tests live in `test/`.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
