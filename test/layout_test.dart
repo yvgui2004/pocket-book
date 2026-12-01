@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_book/app_state.dart';
 import 'package:pocket_book/models.dart';
 import 'package:pocket_book/pages/bills_page.dart';
+import 'package:pocket_book/pages/search_page.dart';
+import 'package:pocket_book/pages/settings_page.dart';
 import 'package:pocket_book/pages/today_page.dart';
 import 'package:pocket_book/theme.dart';
 
@@ -54,6 +56,34 @@ void main() {
         app.fontScale = scale;
         await pump(tester, BillsPage(app: app), size, scale: scale);
         expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('账单年视图 $size ×$scale 不溢出', (tester) async {
+        final app = demoState();
+        app.fontScale = scale;
+        await pump(tester, BillsPage(app: app), size, scale: scale);
+        await tester.tap(find.text('年'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.textContaining('年度已花'), findsOneWidget);
+      });
+
+      testWidgets('搜索页 $size ×$scale 不溢出', (tester) async {
+        final app = demoState();
+        app.fontScale = scale;
+        await pump(tester, SearchPage(app: app), size, scale: scale);
+        await tester.enterText(find.byType(TextField), '食堂 300');
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('食堂'), findsOneWidget);
+      });
+
+      testWidgets('设置页 $size ×$scale 不溢出', (tester) async {
+        final app = demoState();
+        app.fontScale = scale;
+        await pump(tester, SettingsPage(app: app), size, scale: scale);
+        expect(tester.takeException(), isNull);
+        expect(find.text('1493442405@qq.com'), findsOneWidget);
       });
     }
   }

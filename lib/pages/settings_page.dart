@@ -1,7 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
 import '../theme.dart';
+
+// 与 pubspec.yaml 的 version 保持一致
+const _appVersion = '1.0.13';
+const _githubUrl = 'https://github.com/yvgui2004';
+const _githubLabel = 'github.com/yvgui2004';
+const _email = '1493442405@qq.com';
 
 class SettingsPage extends StatelessWidget {
   final AppState app;
@@ -66,8 +74,30 @@ class SettingsPage extends StatelessWidget {
                 const SizedBox(height: 12),
                 _group(c, [
                   _row(c, '关于',
-                      trailing: Text('版本 1.0.7',
+                      trailing: Text('版本 $_appVersion',
                           style: TextStyle(fontSize: 13, color: c.sub))),
+                  _row(c, 'GitHub',
+                      trailing: Text(_githubLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.right,
+                          style: TextStyle(
+                              fontSize: 13,
+                              color: c.sub,
+                              fontFeatures: tabularFigures)),
+                      onTap: () =>
+                          _openUrl(context, _githubUrl, _githubUrl, 'GitHub 链接')),
+                  _row(c, '邮箱',
+                      trailing: Text(_email,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.right,
+                          style: TextStyle(
+                              fontSize: 13,
+                              color: c.sub,
+                              fontFeatures: tabularFigures)),
+                      onTap: () => _openUrl(
+                          context, 'mailto:$_email', _email, '邮箱')),
                 ]),
                 const SizedBox(height: 14),
                 Padding(
@@ -143,8 +173,17 @@ class SettingsPage extends StatelessWidget {
                 color: sub ? c.sub : c.text,
               ),
             ),
-            const Spacer(),
-            trailing,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: trailing,
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -187,6 +226,26 @@ class SettingsPage extends StatelessWidget {
     if (v <= 1.05) return '标准';
     if (v <= 1.2) return '大';
     return '特大';
+  }
+
+  Future<void> _openUrl(
+      BuildContext context, String url, String copy, String what) async {
+    var ok = false;
+    try {
+      ok = await launchUrl(Uri.parse(url),
+          mode: LaunchMode.externalApplication);
+    } catch (_) {
+      ok = false;
+    }
+    if (ok || !context.mounted) return;
+    await Clipboard.setData(ClipboardData(text: copy));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('打不开$what，已复制到剪贴板'),
+        duration: const Duration(milliseconds: 1800),
+      ),
+    );
   }
 
   void _cycleFont(AppState app) {

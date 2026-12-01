@@ -5,6 +5,7 @@ import '../models.dart';
 import '../parser.dart';
 import '../theme.dart';
 import 'bills_page.dart';
+import 'search_page.dart';
 import 'settings_page.dart';
 
 class TodayPage extends StatefulWidget {
@@ -49,6 +50,21 @@ class _TodayPageState extends State<TodayPage> {
     if (mounted) setState(() => _parsed = []);
   }
 
+  Future<void> _openSearch() async {
+    final date = await Navigator.push<DateTime>(
+      context,
+      MaterialPageRoute(builder: (_) => SearchPage(app: widget.app)),
+    );
+    if (date != null && mounted) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => BillsPage(app: widget.app, initialDate: date),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
@@ -71,8 +87,8 @@ class _TodayPageState extends State<TodayPage> {
                   const SizedBox(height: 10),
                   _budgetCard(c, app),
                   const SizedBox(height: 10),
-                  _infoGrid(c, app),
-                  const SizedBox(height: 6),
+                  _infoTable(c, app),
+                  const SizedBox(height: 10),
                   Expanded(child: _list(c, app)),
                   if (_parsed.isNotEmpty) _parsePreview(c, app),
                   _inputBar(c, app),
@@ -100,6 +116,7 @@ class _TodayPageState extends State<TodayPage> {
           Text('周${weekdayName(today)}',
               style: TextStyle(fontSize: 13, color: c.sub)),
           const Spacer(),
+          _iconBtn(c, Icons.search_rounded, '搜索', _openSearch),
           _iconBtn(c, Icons.list_alt_rounded, '账单', () {
             Navigator.push(
               context,
@@ -197,9 +214,10 @@ class _TodayPageState extends State<TodayPage> {
     final monthPct = app.budget <= 0
         ? 0.0
         : (app.monthTotal / app.budget).clamp(0.0, 1.0);
-    final weekPct = app.weekBudget <= 0
-        ? 0.0
-        : (app.weekTotal / app.weekBudget).clamp(0.0, 1.0);
+    final weekBase = app.weekAvailableBase;
+    final weekPct = weekBase <= 0
+        ? (app.weekTotal > 0 ? 1.0 : 0.0)
+        : (app.weekTotal / weekBase).clamp(0.0, 1.0);
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
       decoration: BoxDecoration(
@@ -212,7 +230,8 @@ class _TodayPageState extends State<TodayPage> {
           const SizedBox(height: 9),
           _bar(c, monthPct, app.remain < 0),
           const SizedBox(height: 12),
-          _budgetRow(c, '本周已花', app.weekTotal, app.weekBudget, app.weekRemain),
+          _budgetRow(c, '本周已花', app.weekTotal, app.weekAvailableBase,
+              app.weekRemain),
           const SizedBox(height: 9),
           _bar(c, weekPct, app.weekRemain < 0),
         ],
@@ -224,12 +243,18 @@ class _TodayPageState extends State<TodayPage> {
       AppColors c, String label, double spent, double budget, double remain) {
     final over = remain < 0;
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(label, style: TextStyle(fontSize: 12, color: c.sub)),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+        const SizedBox(width: 8),
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
             Text(
               '¥${_trim(spent)}',
               style: TextStyle(
@@ -265,7 +290,10 @@ class _TodayPageState extends State<TodayPage> {
                 ),
               ),
             ),
-          ],
+                ],
+              ),
+            ),
+          ),
         ),
       ],
     );
@@ -283,69 +311,105 @@ class _TodayPageState extends State<TodayPage> {
     );
   }
 
-  Widget _infoGrid(AppColors c, AppState app) {
-    return Column(
-      children: [
-        _infoRow(c, '本月余', app.daysLeft, app.daily, app.monthAvg,
-            dailyNegative: app.remain < 0),
-        const SizedBox(height: 4),
-        _infoRow(c, '本周余', app.weekDaysLeft, app.weekDaily, app.weekAvg,
-            dailyNegative: app.weekRemain < 0),
-      ],
-    );
-  }
-
-  Widget _infoRow(AppColors c, String label, int daysLeft, double daily,
-      double avg, {required bool dailyNegative}) {
-    final base = TextStyle(fontSize: 11, color: c.sub);
-    final strong = TextStyle(
+  /// 本月/本周的余天数、每日可用、日均消费：列头 + 两行数据的小表。
+  Widget _infoTable(AppColors c, AppState app) {
+    const headStyle = TextStyle(fontSize: 10, color: Color(0xFF8B9199));
+    final scopeStyle = TextStyle(fontSize: 11, color: c.sub);
+    final scopeBold = TextStyle(
       fontSize: 11,
       fontWeight: FontWeight.w600,
       color: c.text,
       fontFeatures: tabularFigures,
     );
-    return Row(
-      children: [
-        Expanded(
-          flex: 5,
+    final moneyStyle = TextStyle(
+      fontSize: 12,
+      fontWeight: FontWeight.w600,
+      color: c.text,
+      fontFeatures: tabularFigures,
+    );
+
+    Widget head(String t) => Padding(
+          padding: const EdgeInsets.only(left: 8),
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: Text(t,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: headStyle),
+          ),
+        );
+
+    Widget scope(String label, int days) => Padding(
+          padding: const EdgeInsets.only(right: 12),
           child: Text.rich(
-            TextSpan(style: base, children: [
-              TextSpan(text: '$label '),
-              TextSpan(text: '$daysLeft', style: strong),
+            TextSpan(style: scopeStyle, children: [
+              TextSpan(text: '$label余 '),
+              TextSpan(text: '$days', style: scopeBold),
               const TextSpan(text: ' 天'),
             ]),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-        ),
-        Expanded(
-          flex: 6,
-          child: Text.rich(
-            TextSpan(style: base, children: [
-              const TextSpan(text: '每日可用 '),
-              TextSpan(
-                text: money(daily),
-                style: dailyNegative
-                    ? strong.copyWith(color: c.warn)
-                    : strong,
-              ),
-            ]),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+        );
+
+    Widget amount(double v, {bool warn = false}) => Padding(
+          padding: const EdgeInsets.only(left: 8),
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: Text(
+              money(v),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: warn ? moneyStyle.copyWith(color: c.warn) : moneyStyle,
+            ),
           ),
-        ),
-        Expanded(
-          flex: 6,
-          child: Text.rich(
-            TextSpan(style: base, children: [
-              const TextSpan(text: '日均消费 '),
-              TextSpan(text: money(avg), style: strong),
-            ]),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-      ],
+        );
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Table(
+        columnWidths: const {
+          0: IntrinsicColumnWidth(),
+          1: FlexColumnWidth(1),
+          2: FlexColumnWidth(1),
+        },
+        defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+        children: [
+          TableRow(children: [
+            const SizedBox(height: 12),
+            head('每日可用'),
+            head('日均消费'),
+          ]),
+          TableRow(children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: scope('本月', app.daysLeft),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: amount(app.daily, warn: app.remain < 0),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: amount(app.monthAvg),
+            ),
+          ]),
+          TableRow(children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: scope('本周', app.weekDaysLeft),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: amount(app.weekDaily, warn: app.weekRemain < 0),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: amount(app.weekAvg),
+            ),
+          ]),
+        ],
+      ),
     );
   }
 
@@ -508,10 +572,10 @@ class _TodayPageState extends State<TodayPage> {
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _submit(),
               style: TextStyle(fontSize: 13, color: c.text),
+              textAlignVertical: TextAlignVertical.center,
               decoration: InputDecoration(
                 hintText: '炒饭10 奶茶5',
                 hintStyle: TextStyle(fontSize: 13, color: c.sub),
-                isDense: true,
                 filled: true,
                 fillColor: c.surface,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
