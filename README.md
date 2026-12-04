@@ -21,7 +21,7 @@
 
 | 额度行：金额与右侧信息共用边缘 | 观察条：常驻两行，无红线 / 箭头 / 关闭 |
 |:---:|:---:|
-| <img src="docs/screenshots/detail-budget.png" width="380" alt="额度行右对齐"> | <img src="docs/screenshots/detail-note.png" width="380" alt="常驻观察条"> |
+| <img src="docs/screenshots/detail-budget.png" width="380" alt="额度行右对齐"> | <img src="docs/screenshots/detail-insight.png" width="380" alt="常驻观察条"> |
 
 ## 功能
 
