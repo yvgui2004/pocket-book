@@ -1,4 +1,4 @@
-package com.self.pocket_book
+package io.github.yvgui2004.pocketbook
 
 import android.app.Activity
 import android.content.Intent

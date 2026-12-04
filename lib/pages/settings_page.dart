@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -9,9 +9,11 @@ import '../theme.dart';
 import 'ai_settings.dart';
 
 // 与 pubspec.yaml 的 version 保持一致
-const _appVersion = '1.0.23';
+const _appVersion = '1.0.24';
 const _githubUrl = 'https://github.com/yvgui2004';
 const _githubLabel = 'github.com/yvgui2004';
+const _privacyUrl =
+    'https://github.com/yvgui2004/pocket-book/blob/main/PRIVACY.md';
 const _email = '1493442405@qq.com';
 
 class SettingsPage extends StatelessWidget {
@@ -199,6 +201,20 @@ class SettingsPage extends StatelessWidget {
                     ),
                     onTap: () =>
                         _openUrl(context, _githubUrl, _githubUrl, 'GitHub 链接'),
+                  ),
+                  _row(
+                    c,
+                    '隐私说明',
+                    trailing: Text(
+                      'PRIVACY.md',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: c.sub,
+                        fontFeatures: tabularFigures,
+                      ),
+                    ),
+                    onTap: () =>
+                        _openUrl(context, _privacyUrl, _privacyUrl, '隐私说明'),
                   ),
                   _row(
                     c,

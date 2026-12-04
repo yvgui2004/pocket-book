@@ -1,7 +1,10 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show GlobalCupertinoLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
+import 'package:material_ui/material_ui.dart';
 
 import 'app_state.dart';
 import 'pages/today_page.dart';
@@ -61,7 +64,7 @@ class _PocketBookAppState extends State<PocketBookApp> {
       animation: widget.app,
       builder: (context, _) {
         return MaterialApp(
-          title: '记账',
+          title: '记账本',
           debugShowCheckedModeBanner: false,
           locale: const Locale('zh', 'CN'),
           supportedLocales: const [Locale('zh', 'CN')],

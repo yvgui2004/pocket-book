@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../agent/ai_client.dart';
 import '../agent/ai_config.dart';
@@ -69,6 +69,7 @@ class _AiSettingsSectionState extends State<AiSettingsSection> {
                 title: '接口地址',
                 initial: app.aiBaseUrl,
                 hint: 'https://api.deepseek.com/v1',
+                validate: AiConfig.validateBaseUrl,
                 onSave: (v) => app.setAiConfig(baseUrl: v),
               ),
             ),
@@ -116,7 +117,7 @@ class _AiSettingsSectionState extends State<AiSettingsSection> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Text(
-            '开启后，只有在你点「记上」需要模型理解时，才会把当前这句话发给你配置的服务商；账本和历史记录不会上传。关闭时完全走本地规则。',
+            '开启后，模型理解会把当前这句话发给你配置的服务商；问账本会发问题、当天日期和本次查到的数字。整本账和历史记录不会上传。关闭时完全走本地规则。',
             style: TextStyle(fontSize: 11, color: c.sub, height: 1.6),
           ),
         ),
@@ -269,32 +270,46 @@ class _AiSettingsSectionState extends State<AiSettingsSection> {
     required String initial,
     required String hint,
     required Future<void> Function(String value) onSave,
+    String? Function(String value)? validate,
   }) async {
     final controller = TextEditingController(text: initial);
     final value = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(title, style: const TextStyle(fontSize: 15)),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: InputDecoration(hintText: hint),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('取消'),
+      builder: (ctx) {
+        String? error;
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) => AlertDialog(
+            title: Text(title, style: const TextStyle(fontSize: 15)),
+            content: TextField(
+              controller: controller,
+              autofocus: true,
+              decoration: InputDecoration(hintText: hint, errorText: error),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('取消'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  final v = controller.text.trim();
+                  if (v.isEmpty) {
+                    setDialogState(() => error = '不能为空');
+                    return;
+                  }
+                  final message = validate?.call(v);
+                  if (message != null) {
+                    setDialogState(() => error = message);
+                    return;
+                  }
+                  Navigator.pop(ctx, v);
+                },
+                child: const Text('保存'),
+              ),
+            ],
           ),
-          FilledButton(
-            onPressed: () {
-              final v = controller.text.trim();
-              if (v.isEmpty) return;
-              Navigator.pop(ctx, v);
-            },
-            child: const Text('保存'),
-          ),
-        ],
-      ),
+        );
+      },
     );
     if (value != null) await onSave(value);
   }

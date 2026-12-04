@@ -402,6 +402,9 @@ class AiClient {
     Map<String, String>? headers,
     Map<String, dynamic>? retryWithoutJsonMode,
   }) async {
+    final endpointError = AiConfig.validateBaseUrl(config.baseUrl);
+    if (endpointError != null) throw AiException(endpointError);
+
     http.Response res;
     try {
       res = await _post(

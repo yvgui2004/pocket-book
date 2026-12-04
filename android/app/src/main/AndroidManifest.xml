@@ -2,9 +2,13 @@
     <!-- AI 解析可选开启；关闭时不发任何网络请求。 -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="记账"
+        android:label="记账本"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules">
         <activity
             android:name=".MainActivity"
             android:exported="true"

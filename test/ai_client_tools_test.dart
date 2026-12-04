@@ -54,8 +54,8 @@ void main() {
     expect(reply.toolCalls.single.name, 'ledger_summary');
     expect(reply.toolCalls.single.argumentsJson, '{"range":"this_month"}');
     expect(sent['tool_choice'], 'auto');
-    expect(sent['tools'], isA<List>());
-    expect(sent['tools'] as List, hasLength(5));
+    expect(sent['tools'], isA<List<dynamic>>());
+    expect(sent['tools'] as List<dynamic>, hasLength(5));
     expect(sent.containsKey('response_format'), isFalse);
   });
 
@@ -87,11 +87,15 @@ void main() {
     );
     final a = assistant.toJson();
     expect(a['role'], 'assistant');
-    expect(a['tool_calls'], isA<List>());
-    final call = (a['tool_calls'] as List).single as Map;
+    expect(a['tool_calls'], isA<List<dynamic>>());
+    final call =
+        (a['tool_calls'] as List<dynamic>).single as Map<String, dynamic>;
     expect(call['id'], 'c1');
     expect(call['type'], 'function');
-    expect((call['function'] as Map)['name'], 'ledger_summary');
+    expect(
+      (call['function'] as Map<String, dynamic>)['name'],
+      'ledger_summary',
+    );
 
     final tool = ChatMessage.tool(toolCallId: 'c1', content: '{"total":1}');
     expect(tool.toJson(), {

@@ -1,14 +1,20 @@
 # 记账本 · Pocket Book
 
+[![CI](https://github.com/yvgui2004/pocket-book/actions/workflows/ci.yml/badge.svg)](https://github.com/yvgui2004/pocket-book/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/yvgui2004/pocket-book)](https://github.com/yvgui2004/pocket-book/releases/latest)
+[![License](https://img.shields.io/github/license/yvgui2004/pocket-book)](LICENSE)
+
 一句话记账的 Android 记账 App，也带一个懂账本的 AI。输入「炒饭10 奶茶5」回车就记完，首页回答「今天还能花多少」；问「这个月吃饭花了多少」会先在本机查数再回答，说「记一笔 20 元奶茶」会生成草稿，确认后才写入。账本只存在手机本地，模型只拿到问题和本次查到的数字；AI 可关闭，关闭后完全离线。
 
 *Pocket Book — a one-line expense tracker for Android with an AI ledger assistant: ask in plain language, draft entries, and keep the ledger on device.*
 
 <p align="center">
   <img src="docs/screenshots/overview.png" width="860" alt="今日 / 问账本 / AI 起草 / 账单 / 年历 / 设置">
+  <br>
+  <sub>截图来自 Android 真机（1260 × 2800），不是设计稿或渲染图。</sub>
 </p>
 
-## 本次更新（1.0.23）
+## 1.0.23 界面更新
 
 - **账本排版**：浅色主题换成暖纸色，余额用系统衬线，红色账本边线从标题贯到条目，明细用点线引导
 - **观察条常驻**：去掉左侧红线、展开箭头和关闭按钮，只保留标题与说明，和正文共用左边缘
@@ -33,13 +39,21 @@
 
 模型只负责选时间范围、关键词和读数，汇总在本机算；草稿要你点确认才落库，写错还能撤销。最近 8 条问答留在本机，整本账不上传。设置里可以选 DeepSeek、百炼、Anthropic 或自定义接口。
 
+## 深色主题
+
+<p align="center">
+  <img src="docs/screenshots/dark.png" width="300" alt="深色主题下的今日页">
+</p>
+
 ## 安装
 
-Android 6.0 及以上。
+Android 7.0 及以上。
 
 1. 到 [Releases](https://github.com/yvgui2004/pocket-book/releases) 下载最新的 APK
 2. 绝大多数手机选 `arm64-v8a`，老款 32 位机型选 `armeabi-v7a`
 3. 传到手机点击安装，首次会提示「不允许安装未知应用」，按提示允许即可
+
+> **1.0.24 起包名改为 `io.github.yvgui2004.pocketbook`，并改用独立签名。** 从 1.0.23 升级请先在设置里「导出账本」，再卸载旧版安装新版；直接覆盖会提示包名或签名不一致。
 
 自己编译：
 
@@ -64,7 +78,7 @@ flutter build apk --release --split-per-abi
 
 ## 技术
 
-Flutter 3（Dart）+ sqflite，输入解析器自己写。
+Flutter 3.50（最低 3.47，见 `.fvmrc`）+ `material_ui` + sqflite，输入解析器自己写。
 
 ```
 lib/
@@ -83,15 +97,21 @@ lib/
 桌面侧只读 MCP 服务在 `mcp/ledger_mcp.py`，只用 Python 标准库。
 
 ```bash
-flutter test                       # 169 个 Flutter 用例
-python mcp/test_ledger_mcp.py      # 12 个 MCP 用例
+flutter test --coverage             # 全部 Flutter 用例 + lcov
+python mcp/test_ledger_mcp.py       # 12 个 MCP 用例
 ```
+
+CI 在 Flutter 3.50.1 上跑格式检查、分析、测试、覆盖率，并构建 release APK。没有 `android/key.properties` 时构建会退回 debug 签名，仅用于验证。
 
 ## 可选 AI
 
 默认关闭，关闭时完全离线。打开方式：设置 → AI 理解 → 选服务商（DeepSeek / 百炼 / Anthropic / 自定义），填接口地址、模型和 API Key。Key 存在 Android Keystore，不写进 SQLite。
 
 只有本地正则拿不准时才调用模型，返回的 JSON 会先整体校验，坏一条就整包丢弃。问账本只允许模型调用本地工具取数或生成草稿，不能改账、删账，也不能跳过确认。
+
+## 隐私
+
+账本只存在本机，Android 自动备份已关闭；AI 关闭时不发任何请求。打开 AI 后，只有你的问题、当天日期和本次查询到的数字会直接发给你选的服务商；API Key 存在 Android Keystore，不写进账本，也不在导出的快照里。自定义接口默认强制 HTTPS，只有 localhost 和局域网地址允许 HTTP。完整说明见 [PRIVACY.md](PRIVACY.md)。
 
 ## License
 

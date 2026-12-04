@@ -53,6 +53,11 @@ app.*.map.json
 *.zip
 *.7z
 
+# Android 发布签名：密钥和密码只留在本机，绝不入库
+android/key.properties
+*.jks
+*.keystore
+
 # 本地真机/模拟器测试留下的截图与数据库备份
 .backup_vm/
 

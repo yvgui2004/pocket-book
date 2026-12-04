@@ -271,7 +271,7 @@ class LedgerTools {
     final drafts = <DraftEntry>[];
     for (final item in raw) {
       if (item is! Map) throw const ToolException('每条记录必须是对象');
-      drafts.add(_draftFrom(item));
+      drafts.add(_draftFrom(item.cast<String, dynamic>()));
     }
     pending = drafts;
 
@@ -291,7 +291,7 @@ class LedgerTools {
     };
   }
 
-  DraftEntry _draftFrom(Map item) {
+  DraftEntry _draftFrom(Map<String, dynamic> item) {
     final nameRaw = item['name'];
     if (nameRaw is! String) throw const ToolException('name 必须是字符串');
     final name = nameRaw.trim();

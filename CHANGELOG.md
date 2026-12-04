@@ -1,5 +1,12 @@
 # 更新日志
 
+## 1.0.24 — 2026-12-04
+
+- 发布身份：applicationId 改为 `io.github.yvgui2004.pocketbook`，release 改用独立 keystore 签名；从 1.0.23 升级需先在设置里导出账本，卸载旧版后重装
+- 隐私：关闭 Android 自动备份（`allowBackup=false`），新增 `PRIVACY.md`；自定义 AI 接口强制 HTTPS（本机/局域网地址除外）
+- 构建：迁移到 `material_ui` / `cupertino_ui`，CI 升到 Flutter 3.50.1，新增 APK 构建、格式检查和覆盖率；开启 `strict-casts` / `strict-raw-types`
+- 门面：新启动图标（自适应、圆形、单色），README 修正 Android 7.0+，加 CI/Release badge，仓库首页指向 Releases；六张功能图和深色图改为 Android 真机实拍（1260×2800）
+
 ## 1.0.23 — 2026-12-04
 
 - 今日页改为「账本排版」：暖纸色浅色主题、衬线余额、红色账本边线、点线明细，主数字只回答「今天还能花多少」

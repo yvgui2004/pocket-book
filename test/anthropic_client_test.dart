@@ -78,15 +78,19 @@ void main() {
     final body = jsonDecode(seen.body) as Map<String, dynamic>;
     expect(body['system'], '你是助手');
     expect(body['tool_choice'], {'type': 'auto'});
-    final tools = body['tools'] as List;
+    final tools = body['tools'] as List<dynamic>;
     expect(tools, hasLength(5));
-    final first = tools.first as Map;
+    final first = tools.first as Map<String, dynamic>;
     expect(first['name'], 'ledger_summary');
-    expect(first['input_schema'], isA<Map>());
+    expect(first['input_schema'], isA<Map<dynamic, dynamic>>());
     expect(first.containsKey('function'), isFalse);
-    final messages = body['messages'] as List;
+    final messages = body['messages'] as List<dynamic>;
     expect(messages, hasLength(1));
-    expect((messages.first['content'] as List).first['type'], 'text');
+    expect(
+      ((messages.first as Map<String, dynamic>)['content'] as List<dynamic>)
+          .first['type'],
+      'text',
+    );
   });
 
   test('多条工具结果合并进一条 user 消息', () async {

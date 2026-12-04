@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../models.dart';
@@ -340,14 +340,14 @@ class _BillsPageState extends State<BillsPage> {
             ],
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         Expanded(
           child: LayoutBuilder(
             builder: (context, constraints) {
               final scale = MediaQuery.textScalerOf(context)
                   .scale(1.0)
                   .clamp(0.9, 1.4);
-              final minH = 88.0 * scale;
+              final minH = 84.0 * scale;
               final h = math.max(minH, (constraints.maxHeight - 5 * 8) / 6);
               return GridView.builder(
                 padding: EdgeInsets.zero,

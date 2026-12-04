@@ -1,8 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../agent/ai_client.dart';
-import '../agent/ai_config.dart';
 import '../agent/ask_agent.dart';
 import '../agent/key_store.dart';
 import '../agent/tools.dart';
@@ -243,7 +242,6 @@ class _AskPageState extends State<AskPage> {
   }
 
   Widget _askBody(AppColors c) {
-    final provider = AiConfig.labelOf(widget.app.aiProvider);
     return ListView(
       padding: const EdgeInsets.only(top: 6, bottom: 24),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -259,7 +257,7 @@ class _AskPageState extends State<AskPage> {
             Expanded(
               child: Text(
                 'AI 可以查账，也能起草记账；草稿要你确认后才落库。'
-                '问题和你查到的数字会发给 $provider，整本账不会上传。',
+                '问题和你查到的数字会发给所选服务商，整本账不会上传。',
                 style: TextStyle(fontSize: 11, color: c.sub, height: 1.4),
               ),
             ),
