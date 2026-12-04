@@ -6,7 +6,7 @@ import 'package:pocket_book/pages/today_page.dart';
 import 'package:pocket_book/theme.dart';
 
 void main() {
-  testWidgets('观察条只露一条，点开看全部，关闭后重启恢复', (tester) async {
+  testWidgets('观察条只露一条并常驻，没有展开或关闭入口', (tester) async {
     tester.view.physicalSize = const Size(360, 760);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -25,39 +25,21 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.byKey(const ValueKey('insight-banner')), findsOneWidget);
+    final banner = find.byKey(const ValueKey('insight-banner'));
+    expect(banner, findsOneWidget);
     expect(find.textContaining('本周已超支'), findsOneWidget);
+    expect(find.text('今日超支'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('insight-banner')));
-    await tester.pumpAndSettle();
-    expect(find.text('本月观察'), findsOneWidget);
-    expect(find.textContaining('只根据账本里的记录估算'), findsOneWidget);
+    expect(find.byKey(const ValueKey('insight-dismiss')), findsNothing);
+    expect(find.byIcon(Icons.chevron_right), findsNothing);
 
-    await tester.tap(find.text('知道了'));
+    await tester.tap(banner);
     await tester.pumpAndSettle();
     expect(find.text('本月观察'), findsNothing);
-
-    await tester.tap(find.byKey(const ValueKey('insight-dismiss')));
-    await tester.pump();
-    expect(find.byKey(const ValueKey('insight-banner')), findsNothing);
-
-    // 重新打开 App（新的 AppState）后恢复显示。
-    final reopened = AppState(clock: () => DateTime(2026, 12, 4, 9));
-    reopened.budget = 300;
-    reopened.entries = [
-      Entry(id: 1, name: '火锅', amount: 100, date: DateTime(2026, 12, 4)),
-    ];
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: buildAppTheme(AppColors.light),
-        home: TodayPage(app: reopened),
-      ),
-    );
-    await tester.pump();
-    expect(find.byKey(const ValueKey('insight-banner')), findsOneWidget);
+    expect(banner, findsOneWidget);
   });
 
-  testWidgets('没有可说的就不占位置', (tester) async {
+  testWidgets('没有记录时提示先记几笔，而不是编平稳', (tester) async {
     tester.view.physicalSize = const Size(360, 760);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -71,6 +53,41 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.byKey(const ValueKey('insight-banner')), findsNothing);
+    final banner = find.byKey(const ValueKey('insight-banner'));
+    expect(banner, findsOneWidget);
+    expect(find.text('记几笔后开始观察'), findsOneWidget);
+    expect(find.textContaining('本地计算 · 不联网'), findsOneWidget);
+    expect(find.byKey(const ValueKey('insight-dismiss')), findsNothing);
+
+    await tester.tap(banner);
+    await tester.pumpAndSettle();
+    expect(banner, findsOneWidget);
+    expect(find.text('本月观察'), findsNothing);
+  });
+
+  testWidgets('有足够记录且没有警报时显示本月开销平稳', (tester) async {
+    tester.view.physicalSize = const Size(360, 760);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final app = AppState(clock: () => DateTime(2026, 12, 4, 9));
+    app.budget = 3000;
+    app.entries = [
+      Entry(id: 1, name: '早餐', amount: 10, date: DateTime(2026, 12, 1)),
+      Entry(id: 2, name: '午餐', amount: 10, date: DateTime(2026, 12, 2)),
+      Entry(id: 3, name: '晚餐', amount: 10, date: DateTime(2026, 12, 3)),
+    ];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(AppColors.light),
+        home: TodayPage(app: app),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byKey(const ValueKey('insight-banner')), findsOneWidget);
+    expect(find.text('本月开销平稳'), findsOneWidget);
+    expect(find.textContaining('暂无需要提醒的变化'), findsOneWidget);
   });
 }

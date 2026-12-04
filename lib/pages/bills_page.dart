@@ -483,7 +483,7 @@ class _BillsPageState extends State<BillsPage> {
                   child: Center(
                     child: Text(
                       d,
-                      style: TextStyle(fontSize: 10, color: Color(0xFF8B9199)),
+                      style: TextStyle(fontSize: 10, color: c.sub),
                     ),
                   ),
                 ),

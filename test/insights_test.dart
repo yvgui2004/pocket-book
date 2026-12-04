@@ -164,17 +164,4 @@ void main() {
     );
     expect(ids(crossYear), contains('name_up'));
   });
-
-  test('观察条只在本次运行内关闭，重新打开恢复', () {
-    final now = DateTime(2026, 12, 4, 9);
-    final app = AppState(clock: () => now);
-    expect(app.insightsDismissed, isFalse);
-
-    app.dismissInsights();
-    expect(app.insightsDismissed, isTrue);
-
-    // 模拟重新打开 App：新实例不继承关闭状态。
-    final reopened = AppState(clock: () => now);
-    expect(reopened.insightsDismissed, isFalse);
-  });
 }

@@ -9,7 +9,7 @@ import '../theme.dart';
 import 'ai_settings.dart';
 
 // 与 pubspec.yaml 的 version 保持一致
-const _appVersion = '1.0.20';
+const _appVersion = '1.0.23';
 const _githubUrl = 'https://github.com/yvgui2004';
 const _githubLabel = 'github.com/yvgui2004';
 const _email = '1493442405@qq.com';
@@ -282,7 +282,7 @@ class SettingsPage extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Container(
-        height: 46,
+        height: 48,
         padding: EdgeInsets.only(left: sub ? 28 : 14, right: 12),
         decoration: BoxDecoration(
           border: Border(bottom: BorderSide(color: c.line, width: 0.6)),

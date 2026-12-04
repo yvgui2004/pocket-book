@@ -45,16 +45,16 @@ class AppColors {
   });
 
   static const light = AppColors(
-    bg: Color(0xFFF5F6F8),
-    surface: Color(0xFFFFFFFF),
-    text: Color(0xFF17191C),
-    sub: Color(0xFF8B9199),
-    line: Color(0xFFE8EAED),
-    accent: Color(0xFF4F6BFF),
-    accentStrong: Color(0xFF3D57E8),
-    accentSoft: Color(0xFFEDF0FF),
-    warn: Color(0xFFE5484D),
-    warnSoft: Color(0xFFFDECEC),
+    bg: Color(0xFFF7F4EC),
+    surface: Color(0xFFFFFDF7),
+    text: Color(0xFF1F1D18),
+    sub: Color(0xFF6E695E),
+    line: Color(0xFFDDD5C5),
+    accent: Color(0xFF2F4FBF),
+    accentStrong: Color(0xFF2F4FBF),
+    accentSoft: Color(0xFFEAEDF8),
+    warn: Color(0xFFB3261E),
+    warnSoft: Color(0xFFF7E9E6),
     isDark: false,
   );
 
@@ -76,6 +76,17 @@ class AppColors {
       Theme.of(context).brightness == Brightness.dark ? dark : light;
 }
 
+/// 系统字号 × App 内字号，并限制在 0.8–1.6。
+///
+/// 之前直接用 App 的 fontScale 覆盖 textScaler，会忽略 Android 的字体大小设置；
+/// 这里以 14sp 正文为基准合并两者，极端字号也不至于把首屏撑坏。
+TextScaler appTextScaler(BuildContext context, double fontScale) {
+  final system = MediaQuery.textScalerOf(context);
+  final base = system.scale(14) / 14;
+  final factor = (base * fontScale).clamp(0.8, 1.6);
+  return TextScaler.linear(factor);
+}
+
 ThemeData buildAppTheme(AppColors c) {
   final brightness = c.isDark ? Brightness.dark : Brightness.light;
   return ThemeData(
@@ -87,8 +98,6 @@ ThemeData buildAppTheme(AppColors c) {
       brightness: brightness,
       surface: c.surface,
     ).copyWith(primary: c.accent, error: c.warn),
-    splashFactory: NoSplash.splashFactory,
-    highlightColor: Colors.transparent,
     textSelectionTheme: TextSelectionThemeData(cursorColor: c.accent),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
@@ -102,6 +111,10 @@ ThemeData buildAppTheme(AppColors c) {
 
 /// 数字用等宽字形，列表里上下对齐不跳动。
 const tabularFigures = <FontFeature>[FontFeature.tabularFigures()];
+
+/// 账本页的衬线数字。Android 的 `serif` 会落到 Noto Serif，
+/// 不额外打包字体，也能和正文的无衬线保持对比。
+const ledgerSerif = 'serif';
 
 String money(double v) => '${v < 0 ? '-' : ''}¥${v.abs().toStringAsFixed(2)}';
 

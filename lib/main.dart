@@ -75,9 +75,9 @@ class _PocketBookAppState extends State<PocketBookApp> {
           themeMode: _mode(),
           builder: (context, child) {
             return MediaQuery(
-              data: MediaQuery.of(
-                context,
-              ).copyWith(textScaler: TextScaler.linear(widget.app.fontScale)),
+              data: MediaQuery.of(context).copyWith(
+                textScaler: appTextScaler(context, widget.app.fontScale),
+              ),
               child: child ?? const SizedBox.shrink(),
             );
           },

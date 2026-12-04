@@ -47,9 +47,6 @@ class AppState extends ChangeNotifier {
   double fontScale = 1.0;
   bool loaded = false;
 
-  /// 本次运行内是否隐藏观察条；重新打开 App 后恢复。
-  bool insightsDismissed = false;
-
   /// 问账本最近几条问答，最新在前，最多 8 条。
   List<AskRecord> askHistory = [];
 
@@ -385,13 +382,6 @@ class AppState extends ChangeNotifier {
 
   Future<void> _persist(String key, String value) async {
     await (_save ?? DB.saveSetting)(key, value);
-  }
-
-  /// 本次运行内隐藏观察条；不落库，App 重启后恢复显示。
-  void dismissInsights() {
-    if (insightsDismissed) return;
-    insightsDismissed = true;
-    notifyListeners();
   }
 
   Future<void> setBudget(double v) async {

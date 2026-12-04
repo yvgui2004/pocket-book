@@ -55,3 +55,15 @@ app.*.map.json
 
 # 本地真机/模拟器测试留下的截图与数据库备份
 .backup_vm/
+
+# 设计原型与演示素材只在本地保留
+/demo/
+docs/prototypes/
+
+# 本地账本数据
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+

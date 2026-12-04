@@ -95,4 +95,16 @@ void main() {
       });
     }
   }
+
+  // 系统字号放大后，今日页整页可滚，不能再出现 RenderFlex 溢出。
+  for (final size in sizes) {
+    for (final scale in [1.3, 1.6, 2.0]) {
+      testWidgets('今日页大字 $size ×$scale 不溢出', (tester) async {
+        final app = demoState();
+        app.fontScale = scale;
+        await pump(tester, TodayPage(app: app), size, scale: scale);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
 }
