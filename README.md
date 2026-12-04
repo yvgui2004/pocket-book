@@ -5,7 +5,7 @@
 *Pocket Book — a one-line expense tracker for Android with an AI ledger assistant: ask in plain language, draft entries, and keep the ledger on device.*
 
 <p align="center">
-  <img src="docs/screenshots/overview.png" width="760" alt="今日 / 问账本 / 账单 / 设置">
+  <img src="docs/screenshots/overview.png" width="860" alt="今日 / 问账本 / AI 起草 / 账单 / 年历 / 设置">
 </p>
 
 ## 本次更新（1.0.23）
@@ -14,10 +14,6 @@
 - **观察条常驻**：去掉左侧红线、展开箭头和关闭按钮，只保留标题与说明，和正文共用左边缘
 - **对齐修正**：本月 / 本周余额与「余 N 天」、日均共用右边缘；列表合计与明细金额右对齐；日期与星期基线对齐
 - **不变的部分**：额度、周 / 月统计和观察规则未改动；保留 48dp 触控目标、系统字号叠加和整页滚动
-
-| 额度行：金额与右侧信息共用边缘 | 观察条：常驻两行，无红线 / 箭头 / 关闭 |
-|:---:|:---:|
-| <img src="docs/screenshots/detail-budget.png" width="380" alt="额度行右对齐"> | <img src="docs/screenshots/detail-insight.png" width="380" alt="常驻观察条"> |
 
 ## 功能
 
