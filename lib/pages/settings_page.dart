@@ -9,7 +9,7 @@ import '../theme.dart';
 import 'ai_settings.dart';
 
 // 与 pubspec.yaml 的 version 保持一致
-const _appVersion = '1.0.24';
+const _appVersion = '1.0.25';
 const _githubUrl = 'https://github.com/yvgui2004';
 const _githubLabel = 'github.com/yvgui2004';
 const _privacyUrl =

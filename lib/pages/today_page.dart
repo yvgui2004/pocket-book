@@ -10,6 +10,7 @@ import '../insights.dart';
 import '../models.dart';
 import '../parser.dart';
 import '../theme.dart';
+import '../widgets/animated_ledger.dart';
 import '../widgets/draft_confirm_card.dart';
 import '../widgets/insight_banner.dart';
 import 'ask_page.dart';
@@ -424,78 +425,91 @@ class _TodayPageState extends State<TodayPage> {
   }
 
   Widget _ledgerHero(AppColors c, AppState app) {
-    final over = app.todayLeft < 0;
     final daily = app.daily;
-    final allowance = daily > 0 ? daily : 0.0;
-    final usedPct = daily > 0 ? (app.todayTotal / daily * 100).round() : null;
-    final percentText = usedPct == null
-        ? ' · 额度已超'
-        : usedPct > 999
-        ? ' · 已远超额度'
-        : ' · 已用 $usedPct%';
-    return Padding(
-      padding: const EdgeInsets.only(top: 6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            over ? '今日超支' : '今日还能花',
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 1.6,
-              color: c.sub,
-            ),
-          ),
-          const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              money(over ? -app.todayLeft : app.todayLeft),
-              maxLines: 1,
-              style: TextStyle(
-                fontFamily: ledgerSerif,
-                fontSize: 54,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -2,
-                height: 1.05,
-                color: over ? c.warn : c.text,
-                fontFeatures: tabularFigures,
+    return AnimatedLedgerValue<HeroLedgerValues>(
+      value: HeroLedgerValues(
+        todayLeft: app.todayLeft,
+        todayTotal: app.todayTotal,
+        allowance: daily > 0 ? daily : 0.0,
+        usedPct: daily > 0 ? app.todayTotal / daily * 100 : null,
+      ),
+      lerp: HeroLedgerValues.lerp,
+      builder: (context, v) {
+        final over = v.todayLeft < 0;
+        final usedPct = v.usedPct?.round();
+        final percentText = usedPct == null
+            ? ' · 额度已超'
+            : usedPct > 999
+            ? ' · 已远超额度'
+            : ' · 已用 $usedPct%';
+        return Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                over ? '今日超支' : '今日还能花',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 1.6,
+                  color: c.sub,
+                ),
               ),
-            ),
-          ),
-          const SizedBox(height: 3),
-          Text.rich(
-            TextSpan(
-              style: TextStyle(
-                fontSize: 11,
-                color: c.sub,
-                height: 1.45,
-                fontFeatures: tabularFigures,
-              ),
-              children: [
-                const TextSpan(text: '已花 '),
-                TextSpan(
-                  text: money(app.todayTotal),
+              const SizedBox(height: 4),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  money(over ? -v.todayLeft : v.todayLeft),
+                  maxLines: 1,
                   style: TextStyle(
+                    fontFamily: ledgerSerif,
+                    fontSize: 54,
                     fontWeight: FontWeight.w600,
+                    letterSpacing: -2,
+                    height: 1.05,
                     color: over ? c.warn : c.text,
+                    fontFeatures: tabularFigures,
                   ),
                 ),
-                const TextSpan(text: ' · 今日额度 '),
+              ),
+              const SizedBox(height: 3),
+              Text.rich(
                 TextSpan(
-                  text: money(allowance),
-                  style: TextStyle(fontWeight: FontWeight.w500, color: c.text),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: c.sub,
+                    height: 1.45,
+                    fontFeatures: tabularFigures,
+                  ),
+                  children: [
+                    const TextSpan(text: '已花 '),
+                    TextSpan(
+                      text: money(v.todayTotal),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: over ? c.warn : c.text,
+                      ),
+                    ),
+                    const TextSpan(text: ' · 今日额度 '),
+                    TextSpan(
+                      text: money(v.allowance),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w500,
+                        color: c.text,
+                      ),
+                    ),
+                    TextSpan(text: percentText),
+                  ],
                 ),
-                TextSpan(text: percentText),
-              ],
-            ),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -552,77 +566,93 @@ class _TodayPageState extends State<TodayPage> {
     required String spentLabel,
     required String dailyLabel,
   }) {
-    final over = remain < 0;
     final pct = budget <= 0
         ? (spent > 0 ? 1.0 : 0.0)
         : (spent / budget).clamp(0.0, 1.0);
-    return Padding(
-      padding: const EdgeInsets.only(top: 9, bottom: 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+    return AnimatedLedgerValue<BudgetLedgerValues>(
+      value: BudgetLedgerValues(
+        remain: remain,
+        spent: spent,
+        pct: pct,
+        daily: daily,
+        avg: avg,
+      ),
+      lerp: BudgetLedgerValues.lerp,
+      builder: (context, v) {
+        final over = v.remain < 0;
+        return Padding(
+          padding: const EdgeInsets.only(top: 9, bottom: 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 1.2,
-                  color: c.sub,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Text(
-                        over ? '超支' : '余',
-                        style: TextStyle(
-                          fontSize: 9.5,
-                          letterSpacing: 0.6,
-                          color: over ? c.warn : c.sub,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        money(over ? -remain : remain),
-                        style: TextStyle(
-                          fontFamily: ledgerSerif,
-                          fontSize: 22,
-                          letterSpacing: -0.4,
-                          height: 1.1,
-                          color: over ? c.warn : c.text,
-                          fontFeatures: tabularFigures,
-                        ),
-                      ),
-                    ],
+              Row(
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 1.2,
+                      color: c.sub,
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Text(
+                            over ? '超支' : '余',
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              letterSpacing: 0.6,
+                              color: over ? c.warn : c.sub,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            money(over ? -v.remain : v.remain),
+                            style: TextStyle(
+                              fontFamily: ledgerSerif,
+                              fontSize: 22,
+                              letterSpacing: -0.4,
+                              height: 1.1,
+                              color: over ? c.warn : c.text,
+                              fontFeatures: tabularFigures,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 7),
+              LinearProgressIndicator(
+                value: v.pct,
+                minHeight: 3,
+                backgroundColor: c.isDark ? c.line : const Color(0xFFE5DECF),
+                valueColor: AlwaysStoppedAnimation(over ? c.warn : c.text),
+              ),
+              _metaRow(
+                c,
+                '$spentLabel ${money(v.spent)} / ${money(budget)}',
+                '余 $daysLeft 天',
+              ),
+              _metaRow(
+                c,
+                '$dailyLabel ${money(v.daily)}',
+                '日均 ${money(v.avg)}',
               ),
             ],
           ),
-          const SizedBox(height: 7),
-          LinearProgressIndicator(
-            value: pct,
-            minHeight: 3,
-            backgroundColor: c.isDark ? c.line : const Color(0xFFE5DECF),
-            valueColor: AlwaysStoppedAnimation(over ? c.warn : c.text),
-          ),
-          _metaRow(
-            c,
-            '$spentLabel ${money(spent)} / ${money(budget)}',
-            '余 $daysLeft 天',
-          ),
-          _metaRow(c, '$dailyLabel ${money(daily)}', '日均 ${money(avg)}'),
-        ],
-      ),
+        );
+      },
     );
   }
 
