@@ -5,12 +5,8 @@
 *Pocket Book — a local-only, one-line expense tracker for Android.*
 
 <p align="center">
-  <img src="docs/screenshots/today.png" width="320" alt="今日页：账本排版">
+  <img src="docs/screenshots/overview.png" width="760" alt="今日 / 问账本 / 账单 / 设置">
 </p>
-
-| 账单 | 设置 |
-|:---:|:---:|
-| <img src="docs/screenshots/bills.png" width="260" alt="账单页"> | <img src="docs/screenshots/settings.png" width="260" alt="设置页"> |
 
 ## 本次更新（1.0.23）
 
@@ -34,6 +30,12 @@
 - **问账本**：直接问「这个月吃饭花了多少」「本周还剩多少」，也能说「记一笔 20 元奶茶」生成待确认草稿；模型只拿到问题和本次查到的数字，整本账不上传
 - **导出、导入与桌面 MCP**：设置里导出 SQLite 快照，可按合并或覆盖恢复；仓库自带只读 MCP 服务，桌面端 agent 可直接查这份账本
 - **主题与字号**：浅色为暖纸色账本排版，深色保持原样；跟随系统 / 按时间自动切换 / 浅色 / 深色，字号与系统字号叠加（封顶 1.6）
+
+## 问账本（需开启 AI）
+
+首页右上角的对话按钮。直接问「这个月吃饭花了多少」「本周还剩多少」，也可以说「记一笔 20 元奶茶」生成待确认草稿。
+
+模型只负责选时间范围、关键词和读数，汇总在本机算；草稿要你点确认才落库，写错还能撤销。最近 8 条问答留在本机，整本账不上传。设置里可以选 DeepSeek、百炼、Anthropic 或自定义接口。
 
 ## 安装
 
