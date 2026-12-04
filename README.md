@@ -1,8 +1,8 @@
 # 记账本 · Pocket Book
 
-一句话记账的 Android 记账 App。打开就是输入框，输入「炒饭10 奶茶5」回车就记完；首页只回答一个问题：今天还能花多少。数据只存在手机本地，不联网、不需要账号。
+一句话记账的 Android 记账 App，也带一个懂账本的 AI。输入「炒饭10 奶茶5」回车就记完，首页回答「今天还能花多少」；问「这个月吃饭花了多少」会先在本机查数再回答，说「记一笔 20 元奶茶」会生成草稿，确认后才写入。账本只存在手机本地，模型只拿到问题和本次查到的数字；AI 可关闭，关闭后完全离线。
 
-*Pocket Book — a local-only, one-line expense tracker for Android.*
+*Pocket Book — a one-line expense tracker for Android with an AI ledger assistant: ask in plain language, draft entries, and keep the ledger on device.*
 
 <p align="center">
   <img src="docs/screenshots/overview.png" width="760" alt="今日 / 问账本 / 账单 / 设置">
