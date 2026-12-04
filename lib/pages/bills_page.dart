@@ -87,8 +87,7 @@ class _BillsPageState extends State<BillsPage> {
     setState(() {
       _yearMode = false;
       _month = m;
-      _selectedDay =
-          (_year == t.year && m == t.month) ? t.day : _defaultDay();
+      _selectedDay = (_year == t.year && m == t.month) ? t.day : _defaultDay();
     });
   }
 
@@ -122,7 +121,11 @@ class _BillsPageState extends State<BillsPage> {
             final remain = app.budget - monthTotal;
             return Padding(
               padding: EdgeInsets.fromLTRB(
-                  16, 4, 16, 6 + bottomSafeInset(context)),
+                16,
+                4,
+                16,
+                6 + bottomSafeInset(context),
+              ),
               child: Column(
                 children: [
                   _header(c),
@@ -251,8 +254,12 @@ class _BillsPageState extends State<BillsPage> {
     );
   }
 
-  Widget _monthArrow(AppColors c, IconData icon, VoidCallback onTap,
-      {bool enabled = true}) {
+  Widget _monthArrow(
+    AppColors c,
+    IconData icon,
+    VoidCallback onTap, {
+    bool enabled = true,
+  }) {
     return IconButton(
       onPressed: enabled ? onTap : null,
       icon: Icon(icon, size: 19, color: enabled ? c.sub : c.line),
@@ -293,36 +300,42 @@ class _BillsPageState extends State<BillsPage> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text.rich(
-                TextSpan(children: [
-                  TextSpan(
+                TextSpan(
+                  children: [
+                    TextSpan(
                       text: '年度已花 ',
-                      style: TextStyle(fontSize: 11, color: c.sub)),
-                  TextSpan(
-                    text: money(yearTotal),
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: c.text,
-                      fontFeatures: tabularFigures,
+                      style: TextStyle(fontSize: 11, color: c.sub),
                     ),
-                  ),
-                ]),
+                    TextSpan(
+                      text: money(yearTotal),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: c.text,
+                        fontFeatures: tabularFigures,
+                      ),
+                    ),
+                  ],
+                ),
               ),
               Text.rich(
-                TextSpan(children: [
-                  TextSpan(
+                TextSpan(
+                  children: [
+                    TextSpan(
                       text: '月均 ',
-                      style: TextStyle(fontSize: 11, color: c.sub)),
-                  TextSpan(
-                    text: money(monthAvg),
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: c.text,
-                      fontFeatures: tabularFigures,
+                      style: TextStyle(fontSize: 11, color: c.sub),
                     ),
-                  ),
-                ]),
+                    TextSpan(
+                      text: money(monthAvg),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: c.text,
+                        fontFeatures: tabularFigures,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -346,7 +359,8 @@ class _BillsPageState extends State<BillsPage> {
                   mainAxisExtent: h,
                 ),
                 itemCount: 12,
-                itemBuilder: (context, i) => _yearCard(c, app, i + 1, totals[i]),
+                itemBuilder: (context, i) =>
+                    _yearCard(c, app, i + 1, totals[i]),
               );
             },
           ),
@@ -359,12 +373,18 @@ class _BillsPageState extends State<BillsPage> {
               Text(
                 '最高 $bestMonth月 ${money(best)}',
                 style: TextStyle(
-                    fontSize: 10, color: c.sub, fontFeatures: tabularFigures),
+                  fontSize: 10,
+                  color: c.sub,
+                  fontFeatures: tabularFigures,
+                ),
               ),
               Text(
                 '最低 $worstMonth月 ${money(worst)}',
                 style: TextStyle(
-                    fontSize: 10, color: c.sub, fontFeatures: tabularFigures),
+                  fontSize: 10,
+                  color: c.sub,
+                  fontFeatures: tabularFigures,
+                ),
               ),
             ],
           ),
@@ -377,8 +397,11 @@ class _BillsPageState extends State<BillsPage> {
     final t = app.today;
     final activeDays = app.activeDaysInMonth(_year, m);
     final isCurrent = _year == t.year && m == t.month;
-    final isFuture =
-        DateTime(_year, m, 1).isAfter(DateTime(t.year, t.month, 1));
+    final isFuture = DateTime(
+      _year,
+      m,
+      1,
+    ).isAfter(DateTime(t.year, t.month, 1));
     final isOver = total > app.budget;
     final avg = activeDays > 0 ? total / activeDays : 0.0;
     final pct = app.budget <= 0 ? 0.0 : (total / app.budget).clamp(0.0, 1.0);
@@ -390,9 +413,7 @@ class _BillsPageState extends State<BillsPage> {
         decoration: BoxDecoration(
           color: c.surface,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: isCurrent ? c.accent : Colors.transparent,
-          ),
+          border: Border.all(color: isCurrent ? c.accent : Colors.transparent),
         ),
         child: Opacity(
           opacity: isFuture ? 0.42 : 1,
@@ -457,12 +478,16 @@ class _BillsPageState extends State<BillsPage> {
       children: [
         Row(
           children: const ['一', '二', '三', '四', '五', '六', '日']
-              .map((d) => Expanded(
-                    child: Center(
-                      child: Text(d,
-                          style: TextStyle(fontSize: 10, color: Color(0xFF8B9199))),
+              .map(
+                (d) => Expanded(
+                  child: Center(
+                    child: Text(
+                      d,
+                      style: TextStyle(fontSize: 10, color: Color(0xFF8B9199)),
                     ),
-                  ))
+                  ),
+                ),
+              )
               .toList(),
         ),
         const SizedBox(height: 3),
@@ -486,20 +511,27 @@ class _BillsPageState extends State<BillsPage> {
             final amount = app.totalForDay(date);
             final selected = day == _selectedDay;
             final isToday = app.sameDay(date, today);
-            return _dayCell(
-                c, app, day, amount, selected, isToday, date);
+            return _dayCell(c, app, day, amount, selected, isToday, date);
           },
         ),
       ],
     );
   }
 
-  Widget _dayCell(AppColors c, AppState app, int day, double amount,
-      bool selected, bool isToday, DateTime date) {
+  Widget _dayCell(
+    AppColors c,
+    AppState app,
+    int day,
+    double amount,
+    bool selected,
+    bool isToday,
+    DateTime date,
+  ) {
     final tint = _heatTint(c, app, amount);
     final borderColor = selected ? c.accent : (tint?.border ?? c.line);
-    final dayColor =
-        selected ? c.accent : (tint?.text ?? (isToday ? c.accent : c.sub));
+    final dayColor = selected
+        ? c.accent
+        : (tint?.text ?? (isToday ? c.accent : c.sub));
 
     return GestureDetector(
       onTap: () => setState(() => _selectedDay = day),
@@ -507,10 +539,7 @@ class _BillsPageState extends State<BillsPage> {
         decoration: BoxDecoration(
           color: tint?.bg ?? c.surface,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: borderColor,
-            width: selected ? 1.5 : 1,
-          ),
+          border: Border.all(color: borderColor, width: selected ? 1.5 : 1),
         ),
         child: Stack(
           children: [
@@ -564,7 +593,10 @@ class _BillsPageState extends State<BillsPage> {
   ];
 
   ({Color bg, Color border, Color text})? _heatTint(
-      AppColors c, AppState app, double amount) {
+    AppColors c,
+    AppState app,
+    double amount,
+  ) {
     if (amount <= 0) return null;
     final p = amount / (app.budget / 30);
     final i = p <= 0.5 ? 0 : (p <= 1 ? 1 : (p <= 1.5 ? 2 : 3));
@@ -578,10 +610,18 @@ class _BillsPageState extends State<BillsPage> {
         children: [
           Text('低', style: TextStyle(fontSize: 10, color: c.sub)),
           const SizedBox(width: 4),
-          _legendDot(c.isDark ? const Color(0xFF1B3D2B) : const Color(0xFFD9F0E1)),
-          _legendDot(c.isDark ? const Color(0xFF3A3018) : const Color(0xFFF7E8BC)),
-          _legendDot(c.isDark ? const Color(0xFF43261A) : const Color(0xFFFAD9BF)),
-          _legendDot(c.isDark ? const Color(0xFF442025) : const Color(0xFFF9CFD0)),
+          _legendDot(
+            c.isDark ? const Color(0xFF1B3D2B) : const Color(0xFFD9F0E1),
+          ),
+          _legendDot(
+            c.isDark ? const Color(0xFF3A3018) : const Color(0xFFF7E8BC),
+          ),
+          _legendDot(
+            c.isDark ? const Color(0xFF43261A) : const Color(0xFFFAD9BF),
+          ),
+          _legendDot(
+            c.isDark ? const Color(0xFF442025) : const Color(0xFFF9CFD0),
+          ),
           Text('高', style: TextStyle(fontSize: 10, color: c.sub)),
           const Spacer(),
           Text(
@@ -635,14 +675,15 @@ class _BillsPageState extends State<BillsPage> {
         Expanded(
           child: items.isEmpty
               ? Center(
-                  child: Text('这天没有记录',
-                      style: TextStyle(fontSize: 12, color: c.sub)),
+                  child: Text(
+                    '这天没有记录',
+                    style: TextStyle(fontSize: 12, color: c.sub),
+                  ),
                 )
               : ListView.builder(
                   padding: EdgeInsets.zero,
                   itemCount: items.length,
-                  itemBuilder: (context, i) =>
-                      _entryTile(c, app, items[i]),
+                  itemBuilder: (context, i) => _entryTile(c, app, items[i]),
                 ),
         ),
         if (canAdd)
@@ -651,8 +692,10 @@ class _BillsPageState extends State<BillsPage> {
             child: TextButton.icon(
               onPressed: () => _showAddSheet(app, date),
               icon: Icon(Icons.add_rounded, size: 16, color: c.accent),
-              label: Text('补记一笔',
-                  style: TextStyle(fontSize: 12, color: c.accent)),
+              label: Text(
+                '补记一笔',
+                style: TextStyle(fontSize: 12, color: c.accent),
+              ),
               style: TextButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 minimumSize: const Size(0, 30),
@@ -684,9 +727,14 @@ class _BillsPageState extends State<BillsPage> {
           color: c.warn,
           borderRadius: BorderRadius.circular(7),
         ),
-        child: const Text('删除',
-            style: TextStyle(
-                color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+        child: const Text(
+          '删除',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
       ),
       onDismissed: (_) {
         if (e.id != null) app.deleteEntry(e.id!);
@@ -733,10 +781,10 @@ class _BillsPageState extends State<BillsPage> {
     );
   }
 
-  Widget _summary(
-      AppColors c, AppState app, double monthTotal, double remain) {
-    final pct =
-        app.budget <= 0 ? 0.0 : (monthTotal / app.budget).clamp(0.0, 1.0);
+  Widget _summary(AppColors c, AppState app, double monthTotal, double remain) {
+    final pct = app.budget <= 0
+        ? 0.0
+        : (monthTotal / app.budget).clamp(0.0, 1.0);
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 11),
       decoration: BoxDecoration(
@@ -781,8 +829,9 @@ class _BillsPageState extends State<BillsPage> {
               value: pct,
               minHeight: 6,
               backgroundColor: c.line,
-              valueColor:
-                  AlwaysStoppedAnimation(remain < 0 ? c.warn : c.accent),
+              valueColor: AlwaysStoppedAnimation(
+                remain < 0 ? c.warn : c.accent,
+              ),
             ),
           ),
           const SizedBox(height: 7),
@@ -793,8 +842,9 @@ class _BillsPageState extends State<BillsPage> {
                 TextSpan(
                   children: [
                     TextSpan(
-                        text: '剩余 ',
-                        style: TextStyle(fontSize: 11, color: c.sub)),
+                      text: '剩余 ',
+                      style: TextStyle(fontSize: 11, color: c.sub),
+                    ),
                     TextSpan(
                       text: remain < 0
                           ? '已超支 ${money(-remain)}'
@@ -881,7 +931,9 @@ class _AddEntrySheetState extends State<_AddEntrySheet> {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: Container(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         decoration: BoxDecoration(
@@ -895,7 +947,10 @@ class _AddEntrySheetState extends State<_AddEntrySheet> {
             Text(
               '${widget.date.month}月${widget.date.day}日 周${weekdayName(widget.date)} 补记',
               style: TextStyle(
-                  fontSize: 14, fontWeight: FontWeight.w600, color: c.text),
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: c.text,
+              ),
             ),
             const SizedBox(height: 12),
             SizedBox(
@@ -935,24 +990,28 @@ class _AddEntrySheetState extends State<_AddEntrySheet> {
                 spacing: 6,
                 runSpacing: 4,
                 children: _parsed
-                    .map((p) => Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: p.ok ? c.accentSoft : c.warnSoft,
-                            borderRadius: BorderRadius.circular(7),
+                    .map(
+                      (p) => Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: p.ok ? c.accentSoft : c.warnSoft,
+                          borderRadius: BorderRadius.circular(7),
+                        ),
+                        child: Text(
+                          p.ok
+                              ? '${p.name} ${money(p.amount)}'
+                              : '${p.name} 无法识别',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: p.ok ? c.accent : c.warn,
+                            fontWeight: FontWeight.w500,
                           ),
-                          child: Text(
-                            p.ok
-                                ? '${p.name} ${money(p.amount)}'
-                                : '${p.name} 无法识别',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: p.ok ? c.accent : c.warn,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ))
+                        ),
+                      ),
+                    )
                     .toList(),
               ),
             ],

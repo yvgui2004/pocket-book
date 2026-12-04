@@ -25,8 +25,7 @@ class _Thumb {
     required this.height,
     required this.idle,
   });
-  static const hidden =
-      _Thumb(show: false, top: 0, height: 0, idle: true);
+  static const hidden = _Thumb(show: false, top: 0, height: 0, idle: true);
 }
 
 class SearchPage extends StatefulWidget {
@@ -84,13 +83,13 @@ class _SearchPageState extends State<SearchPage> {
       if (_thumb.value.show) _thumb.value = _Thumb.hidden;
       return;
     }
-    final h = (m.viewportDimension *
-            m.viewportDimension /
-            (m.viewportDimension + max))
-        .clamp(26.0, 96.0);
+    final h =
+        (m.viewportDimension *
+                m.viewportDimension /
+                (m.viewportDimension + max))
+            .clamp(26.0, 96.0);
     final top = (m.pixels / max) * (m.viewportDimension - h);
-    _thumb.value =
-        _Thumb(show: true, top: top, height: h, idle: !_scrolling);
+    _thumb.value = _Thumb(show: true, top: top, height: h, idle: !_scrolling);
   }
 
   void _setScope(String s) {
@@ -106,8 +105,7 @@ class _SearchPageState extends State<SearchPage> {
       body: SafeArea(
         bottom: false,
         child: Padding(
-          padding:
-              EdgeInsets.fromLTRB(16, 4, 16, 6 + bottomSafeInset(context)),
+          padding: EdgeInsets.fromLTRB(16, 4, 16, 6 + bottomSafeInset(context)),
           child: ListenableBuilder(
             listenable: widget.app,
             builder: (context, _) {
@@ -128,11 +126,14 @@ class _SearchPageState extends State<SearchPage> {
                     child: q.isEmpty
                         ? _emptyHint(c)
                         : results.isEmpty
-                            ? _noResult(c, q)
-                            : _resultList(c, results,
-                                AppState.parseTerms(q)
-                                    .where(AppState.isNameTerm)
-                                    .toList()),
+                        ? _noResult(c, q)
+                        : _resultList(
+                            c,
+                            results,
+                            AppState.parseTerms(q)
+                                .where(AppState.isNameTerm)
+                                .toList(),
+                          ),
                   ),
                 ],
               );
@@ -178,8 +179,10 @@ class _SearchPageState extends State<SearchPage> {
                     padding: const EdgeInsets.only(left: 4, right: 2),
                     child: Icon(Icons.search_rounded, size: 15, color: c.sub),
                   ),
-                  prefixIconConstraints:
-                      const BoxConstraints(minWidth: 24, minHeight: 24),
+                  prefixIconConstraints: const BoxConstraints(
+                    minWidth: 24,
+                    minHeight: 24,
+                  ),
                   suffixIcon: hasText
                       ? GestureDetector(
                           onTap: () {
@@ -188,13 +191,18 @@ class _SearchPageState extends State<SearchPage> {
                           },
                           child: Padding(
                             padding: const EdgeInsets.only(right: 6),
-                            child: Icon(Icons.close_rounded,
-                                size: 15, color: c.sub),
+                            child: Icon(
+                              Icons.close_rounded,
+                              size: 15,
+                              color: c.sub,
+                            ),
                           ),
                         )
                       : null,
-                  suffixIconConstraints:
-                      const BoxConstraints(minWidth: 24, minHeight: 24),
+                  suffixIconConstraints: const BoxConstraints(
+                    minWidth: 24,
+                    minHeight: 24,
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: BorderSide(color: c.line),
@@ -263,8 +271,7 @@ class _SearchPageState extends State<SearchPage> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text('共 $count 笔',
-              style: TextStyle(fontSize: 11, color: c.sub)),
+          Text('共 $count 笔', style: TextStyle(fontSize: 11, color: c.sub)),
           Text(
             '合计 ${money(total)}',
             style: TextStyle(
@@ -285,11 +292,12 @@ class _SearchPageState extends State<SearchPage> {
         children: [
           Icon(Icons.search_rounded, size: 30, color: c.sub),
           const SizedBox(height: 8),
-          Text('输入关键词开始搜索',
-              style: TextStyle(fontSize: 12, color: c.sub)),
+          Text('输入关键词开始搜索', style: TextStyle(fontSize: 12, color: c.sub)),
           const SizedBox(height: 4),
-          Text('金额 12.5 · 日期 11-20 或 11月20日',
-              style: TextStyle(fontSize: 11, color: c.sub)),
+          Text(
+            '金额 12.5 · 日期 11-20 或 11月20日',
+            style: TextStyle(fontSize: 11, color: c.sub),
+          ),
         ],
       ),
     );
@@ -310,8 +318,7 @@ class _SearchPageState extends State<SearchPage> {
             style: TextStyle(fontSize: 12, color: c.text),
           ),
           const SizedBox(height: 4),
-          Text('换个关键词，或调整筛选范围',
-              style: TextStyle(fontSize: 11, color: c.sub)),
+          Text('换个关键词，或调整筛选范围', style: TextStyle(fontSize: 11, color: c.sub)),
         ],
       ),
     );
@@ -429,11 +436,14 @@ class _SearchPageState extends State<SearchPage> {
           color: c.warn,
           borderRadius: BorderRadius.circular(7),
         ),
-        child: const Text('删除',
-            style: TextStyle(
-                color: Colors.white,
-                fontSize: 12,
-                fontWeight: FontWeight.w600)),
+        child: const Text(
+          '删除',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
       ),
       onDismissed: (_) {
         final name = e.name;
@@ -503,15 +513,19 @@ class _SearchPageState extends State<SearchPage> {
     }
     var cursor = 0;
     for (final r in merged) {
-      if (r[0] > cursor) spans.add(TextSpan(text: name.substring(cursor, r[0])));
-      spans.add(TextSpan(
-        text: name.substring(r[0], r[1]),
-        style: TextStyle(
-          color: c.accent,
-          backgroundColor: c.accentSoft,
-          fontWeight: FontWeight.w600,
+      if (r[0] > cursor) {
+        spans.add(TextSpan(text: name.substring(cursor, r[0])));
+      }
+      spans.add(
+        TextSpan(
+          text: name.substring(r[0], r[1]),
+          style: TextStyle(
+            color: c.accent,
+            backgroundColor: c.accentSoft,
+            fontWeight: FontWeight.w600,
+          ),
         ),
-      ));
+      );
       cursor = r[1];
     }
     if (cursor < name.length) spans.add(TextSpan(text: name.substring(cursor)));

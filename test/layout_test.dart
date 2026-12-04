@@ -21,17 +21,20 @@ AppState demoState() {
 }
 
 Widget host(Widget page, double scale) => MaterialApp(
-      theme: buildAppTheme(AppColors.light),
-      home: page,
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context)
-            .copyWith(textScaler: TextScaler.linear(scale)),
-        child: child!,
-      ),
-    );
+  theme: buildAppTheme(AppColors.light),
+  home: page,
+  builder: (context, child) => MediaQuery(
+    data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+    child: child!,
+  ),
+);
 
-Future<void> pump(WidgetTester tester, Widget page, Size size,
-    {double scale = 1.0}) async {
+Future<void> pump(
+  WidgetTester tester,
+  Widget page,
+  Size size, {
+  double scale = 1.0,
+}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
@@ -40,7 +43,12 @@ Future<void> pump(WidgetTester tester, Widget page, Size size,
 }
 
 void main() {
-  const sizes = [Size(320, 640), Size(360, 720), Size(412, 915), Size(600, 900)];
+  const sizes = [
+    Size(320, 640),
+    Size(360, 720),
+    Size(412, 915),
+    Size(600, 900),
+  ];
 
   for (final size in sizes) {
     for (final scale in [0.9, 1.0]) {

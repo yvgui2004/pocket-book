@@ -4,4 +4,6 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- 仅 debug 包允许明文 HTTP，便于连本地 mock 服务做端到端测试；release 不受影响。 -->
+    <application android:usesCleartextTraffic="true"/>
 </manifest>

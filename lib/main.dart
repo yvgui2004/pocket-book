@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'app_state.dart';
 import 'pages/today_page.dart';
@@ -62,14 +63,21 @@ class _PocketBookAppState extends State<PocketBookApp> {
         return MaterialApp(
           title: '记账',
           debugShowCheckedModeBanner: false,
+          locale: const Locale('zh', 'CN'),
+          supportedLocales: const [Locale('zh', 'CN')],
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
           theme: buildAppTheme(AppColors.light),
           darkTheme: buildAppTheme(AppColors.dark),
           themeMode: _mode(),
           builder: (context, child) {
             return MediaQuery(
-              data: MediaQuery.of(context).copyWith(
-                textScaler: TextScaler.linear(widget.app.fontScale),
-              ),
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.linear(widget.app.fontScale)),
               child: child ?? const SizedBox.shrink(),
             );
           },

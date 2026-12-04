@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- AI 解析可选开启；关闭时不发任何网络请求。 -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="记账"
         android:name="${applicationName}"

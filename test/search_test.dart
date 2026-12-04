@@ -17,8 +17,7 @@ void main() {
     ];
   });
 
-  List<int> ids(String q) =>
-      app.searchEntries(q).map((e) => e.id!).toList();
+  List<int> ids(String q) => app.searchEntries(q).map((e) => e.id!).toList();
 
   test('小数按金额搜，不再被当成 10月5日', () {
     expect(ids('10.5'), containsAll([1, 2]));

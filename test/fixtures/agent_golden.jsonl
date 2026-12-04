@@ -1,0 +1,21 @@
+{"id":"plain","today":"2026-12-04","input":"炒饭10 奶茶5","expect":[{"name":"炒饭","amount":10,"date":"2026-12-04"},{"name":"奶茶","amount":5,"date":"2026-12-04"}]}
+{"id":"split-space","today":"2026-12-04","input":"咖啡 18","expect":[{"name":"咖啡","amount":18,"date":"2026-12-04"}]}
+{"id":"decimal","today":"2026-12-04","input":"超市88.5","expect":[{"name":"超市","amount":88.5,"date":"2026-12-04"}]}
+{"id":"yesterday-total","today":"2026-12-04","input":"昨天和同事吃火锅一共258","expect":[{"name":"火锅","amount":258,"date":"2026-12-03"}]}
+{"id":"aa","today":"2026-12-04","input":"三个人吃火锅AA一共258","expect":[{"name":"火锅（3人AA）","amount":86,"date":"2026-12-04"}]}
+{"id":"last-friday","today":"2026-12-04","input":"上周五打车46","expect":[{"name":"打车","amount":46,"date":"2026-11-27"}]}
+{"id":"two-items","today":"2026-12-04","input":"中午食堂12 下午奶茶15","expect":[{"name":"食堂","amount":12,"date":"2026-12-04"},{"name":"奶茶","amount":15,"date":"2026-12-04"}]}
+{"id":"chinese-num","today":"2026-12-04","input":"早饭五十","expect":[{"name":"早饭","amount":50,"date":"2026-12-04"}]}
+{"id":"month-day","today":"2026-12-04","input":"12月1日房租1800","expect":[{"name":"房租","amount":1800,"date":"2026-12-01"}]}
+{"id":"short-date","today":"2026-12-04","input":"3号理发30","expect":[{"name":"理发","amount":30,"date":"2026-12-03"}]}
+{"id":"mixed-dates","today":"2026-12-04","input":"昨天超市56 今天水果12","expect":[{"name":"超市","amount":56,"date":"2026-12-03"},{"name":"水果","amount":12,"date":"2026-12-04"}]}
+{"id":"three-items","today":"2026-12-04","input":"奶茶12 咖啡18 蛋糕22","expect":[{"name":"奶茶","amount":12,"date":"2026-12-04"},{"name":"咖啡","amount":18,"date":"2026-12-04"},{"name":"蛋糕","amount":22,"date":"2026-12-04"}]}
+{"id":"amount-first","today":"2026-12-04","input":"23.5打车","expect":[{"name":"打车","amount":23.5,"date":"2026-12-04"}]}
+{"id":"fullwidth","today":"2026-12-04","input":"奶茶１２","expect":[{"name":"奶茶","amount":12,"date":"2026-12-04"}]}
+{"id":"currency","today":"2026-12-04","input":"¥38咖啡","expect":[{"name":"咖啡","amount":38,"date":"2026-12-04"}]}
+{"id":"gift","today":"2026-12-04","input":"给妈妈买手机壳25","expect":[{"name":"手机壳","amount":25,"date":"2026-12-04"}]}
+{"id":"transport","today":"2026-12-04","input":"地铁4块 公交2块","expect":[{"name":"地铁","amount":4,"date":"2026-12-04"},{"name":"公交","amount":2,"date":"2026-12-04"}]}
+{"id":"overtime","today":"2026-12-04","input":"加班打车23.5 昨天","expect":[{"name":"打车","amount":23.5,"date":"2026-12-03"}]}
+{"id":"meals","today":"2026-12-04","input":"早饭8 午饭25 晚饭30","expect":[{"name":"早饭","amount":8,"date":"2026-12-04"},{"name":"午饭","amount":25,"date":"2026-12-04"},{"name":"晚饭","amount":30,"date":"2026-12-04"}]}
+{"id":"grocery","today":"2026-12-04","input":"超市采购鸡蛋10 牛奶12","expect":[{"name":"鸡蛋","amount":10,"date":"2026-12-04"},{"name":"牛奶","amount":12,"date":"2026-12-04"}]}
+{"id":"yesterday-aa","today":"2026-12-04","input":"昨天3人火锅AA一共258","expect":[{"name":"火锅（3人AA）","amount":86,"date":"2026-12-03"}]}

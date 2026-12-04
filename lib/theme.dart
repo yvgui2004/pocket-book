@@ -86,18 +86,15 @@ ThemeData buildAppTheme(AppColors c) {
       seedColor: c.accent,
       brightness: brightness,
       surface: c.surface,
-    ).copyWith(
-      primary: c.accent,
-      error: c.warn,
-    ),
+    ).copyWith(primary: c.accent, error: c.warn),
     splashFactory: NoSplash.splashFactory,
     highlightColor: Colors.transparent,
-    textSelectionTheme: TextSelectionThemeData(
-      cursorColor: c.accent,
-    ),
+    textSelectionTheme: TextSelectionThemeData(cursorColor: c.accent),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: c.isDark ? const Color(0xFF2A2D33) : const Color(0xFF202329),
+      backgroundColor: c.isDark
+          ? const Color(0xFF2A2D33)
+          : const Color(0xFF202329),
       contentTextStyle: const TextStyle(color: Colors.white, fontSize: 12),
     ),
   );
@@ -106,8 +103,7 @@ ThemeData buildAppTheme(AppColors c) {
 /// 数字用等宽字形，列表里上下对齐不跳动。
 const tabularFigures = <FontFeature>[FontFeature.tabularFigures()];
 
-String money(double v) =>
-    '${v < 0 ? '-' : ''}¥${v.abs().toStringAsFixed(2)}';
+String money(double v) => '${v < 0 ? '-' : ''}¥${v.abs().toStringAsFixed(2)}';
 
 String weekdayName(DateTime d) =>
     const ['一', '二', '三', '四', '五', '六', '日'][d.weekday - 1];

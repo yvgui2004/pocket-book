@@ -3,17 +3,32 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
+import '../export.dart';
+import '../import.dart';
 import '../theme.dart';
+import 'ai_settings.dart';
 
 // 与 pubspec.yaml 的 version 保持一致
-const _appVersion = '1.0.13';
+const _appVersion = '1.0.20';
 const _githubUrl = 'https://github.com/yvgui2004';
 const _githubLabel = 'github.com/yvgui2004';
 const _email = '1493442405@qq.com';
 
 class SettingsPage extends StatelessWidget {
   final AppState app;
-  const SettingsPage({super.key, required this.app});
+
+  /// 测试时替换导出实现；正常运行时走系统另存为。
+  final Future<ExportStatus> Function()? exportLedger;
+
+  /// 测试时替换导入实现；正常运行时走系统文件选择器。
+  final Future<ImportedLedger?> Function()? importLedger;
+
+  const SettingsPage({
+    super.key,
+    required this.app,
+    this.exportLedger,
+    this.importLedger,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -27,85 +42,190 @@ class SettingsPage extends StatelessWidget {
           builder: (context, _) {
             return ListView(
               padding: EdgeInsets.fromLTRB(
-                  16, 4, 16, 24 + bottomSafeInset(context)),
+                16,
+                4,
+                16,
+                24 + bottomSafeInset(context),
+              ),
               children: [
                 _header(context, c),
                 const SizedBox(height: 10),
                 _group(c, [
-                  _row(c, '每月预算',
-                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Text('¥${_trim(app.budget)}',
-                        style: TextStyle(
+                  _row(
+                    c,
+                    '每月预算',
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '¥${_trim(app.budget)}',
+                          style: TextStyle(
                             fontSize: 13,
                             color: c.sub,
-                            fontFeatures: tabularFigures)),
-                    Icon(Icons.chevron_right_rounded, size: 16, color: c.sub),
-                  ]),
-                      onTap: () => _editBudget(context)),
-                  _row(c, '字体大小',
-                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Text(_fontName(app.fontScale),
-                        style: TextStyle(fontSize: 13, color: c.sub)),
-                    Icon(Icons.chevron_right_rounded, size: 16, color: c.sub),
-                  ]),
-                      onTap: () => _cycleFont(app)),
+                            fontFeatures: tabularFigures,
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 16,
+                          color: c.sub,
+                        ),
+                      ],
+                    ),
+                    onTap: () => _editBudget(context),
+                  ),
+                  _row(
+                    c,
+                    '字体大小',
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          _fontName(app.fontScale),
+                          style: TextStyle(fontSize: 13, color: c.sub),
+                        ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 16,
+                          color: c.sub,
+                        ),
+                      ],
+                    ),
+                    onTap: () => _cycleFont(app),
+                  ),
                 ]),
                 const SizedBox(height: 12),
                 _group(c, [
                   _themeRow(c, '跟随系统', 'system'),
                   _themeRow(c, '自动按时间', 'auto'),
                   if (app.themeMode == 'auto')
-                    _row(c, '日间时段',
-                        sub: true,
-                        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    _row(
+                      c,
+                      '日间时段',
+                      sub: true,
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
                           Text(
-                              '${_hh(app.dayStartHour)}:00 — ${_hh(app.nightStartHour)}:00',
-                              style: TextStyle(
-                                  fontSize: 13,
-                                  color: c.sub,
-                                  fontFeatures: tabularFigures)),
-                          Icon(Icons.chevron_right_rounded,
-                              size: 16, color: c.sub),
-                        ]),
-                        onTap: () => _editDayNight(context)),
+                            '${_hh(app.dayStartHour)}:00 — ${_hh(app.nightStartHour)}:00',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: c.sub,
+                              fontFeatures: tabularFigures,
+                            ),
+                          ),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            size: 16,
+                            color: c.sub,
+                          ),
+                        ],
+                      ),
+                      onTap: () => _editDayNight(context),
+                    ),
                   _themeRow(c, '浅色', 'light'),
                   _themeRow(c, '深色', 'dark'),
                 ]),
                 const SizedBox(height: 12),
+                AiSettingsSection(app: app),
+                const SizedBox(height: 12),
                 _group(c, [
-                  _row(c, '关于',
-                      trailing: Text('版本 $_appVersion',
-                          style: TextStyle(fontSize: 13, color: c.sub))),
-                  _row(c, 'GitHub',
-                      trailing: Text(_githubLabel,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.right,
+                  _row(
+                    c,
+                    '导出账本',
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'SQLite',
                           style: TextStyle(
-                              fontSize: 13,
-                              color: c.sub,
-                              fontFeatures: tabularFigures)),
-                      onTap: () =>
-                          _openUrl(context, _githubUrl, _githubUrl, 'GitHub 链接')),
-                  _row(c, '邮箱',
-                      trailing: Text(_email,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.right,
-                          style: TextStyle(
-                              fontSize: 13,
-                              color: c.sub,
-                              fontFeatures: tabularFigures)),
-                      onTap: () => _openUrl(
-                          context, 'mailto:$_email', _email, '邮箱')),
+                            fontSize: 13,
+                            color: c.sub,
+                            fontFeatures: tabularFigures,
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 16,
+                          color: c.sub,
+                        ),
+                      ],
+                    ),
+                    onTap: () => _export(context),
+                  ),
+                  _row(
+                    c,
+                    '导入账本',
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '合并 / 覆盖',
+                          style: TextStyle(fontSize: 13, color: c.sub),
+                        ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 16,
+                          color: c.sub,
+                        ),
+                      ],
+                    ),
+                    onTap: () => _import(context),
+                  ),
+                ]),
+                const SizedBox(height: 12),
+                _group(c, [
+                  _row(
+                    c,
+                    '关于',
+                    trailing: Text(
+                      '版本 $_appVersion',
+                      style: TextStyle(fontSize: 13, color: c.sub),
+                    ),
+                  ),
+                  _row(
+                    c,
+                    'GitHub',
+                    trailing: Text(
+                      _githubLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.right,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: c.sub,
+                        fontFeatures: tabularFigures,
+                      ),
+                    ),
+                    onTap: () =>
+                        _openUrl(context, _githubUrl, _githubUrl, 'GitHub 链接'),
+                  ),
+                  _row(
+                    c,
+                    '邮箱',
+                    trailing: Text(
+                      _email,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.right,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: c.sub,
+                        fontFeatures: tabularFigures,
+                      ),
+                    ),
+                    onTap: () =>
+                        _openUrl(context, 'mailto:$_email', _email, '邮箱'),
+                  ),
                 ]),
                 const SizedBox(height: 14),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   child: Text(
-                    '热力按每月预算的 1/30 作为每日基准：绿色低于一半，黄色接近日预算，橙色超出，红色严重超支。\n自动模式下按设定的日间时段切换浅色和深色。',
-                    style: TextStyle(
-                        fontSize: 11, color: c.sub, height: 1.6),
+                    '热力按每月预算的 1/30 作为每日基准：绿色低于一半，黄色接近日预算，橙色超出，红色严重超支。\n'
+                    '自动模式下按设定的日间时段切换浅色和深色。\n'
+                    '导出的账本是 SQLite 快照，不含 API Key，桌面 MCP 服务可以直接读它。',
+                    style: TextStyle(fontSize: 11, color: c.sub, height: 1.6),
                   ),
                 ),
               ],
@@ -128,9 +248,14 @@ class SettingsPage extends StatelessWidget {
             constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
           ),
           const SizedBox(width: 4),
-          Text('设置',
-              style: TextStyle(
-                  fontSize: 15, fontWeight: FontWeight.w600, color: c.text)),
+          Text(
+            '设置',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: c.text,
+            ),
+          ),
         ],
       ),
     );
@@ -160,9 +285,7 @@ class SettingsPage extends StatelessWidget {
         height: 46,
         padding: EdgeInsets.only(left: sub ? 28 : 14, right: 12),
         decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(color: c.line, width: 0.6),
-          ),
+          border: Border(bottom: BorderSide(color: c.line, width: 0.6)),
         ),
         child: Row(
           children: [
@@ -228,12 +351,118 @@ class SettingsPage extends StatelessWidget {
     return '特大';
   }
 
+  Future<void> _export(BuildContext context) async {
+    final status = await (exportLedger ?? LedgerExport.exportDatabase)();
+    if (!context.mounted) return;
+    final message = switch (status) {
+      ExportStatus.saved => '已导出，桌面 MCP 可以读这个文件',
+      ExportStatus.cancelled => '已取消导出',
+      ExportStatus.unsupported => '这台设备不支持导出',
+      ExportStatus.failed => '导出失败，请再试一次',
+    };
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), duration: const Duration(seconds: 2)),
+    );
+  }
+
+  Future<void> _import(BuildContext context) async {
+    ImportedLedger? imported;
+    try {
+      imported = await (importLedger ?? LedgerImport.pickAndRead)();
+    } on FormatException catch (e) {
+      if (context.mounted) _toast(context, '导入失败：${e.message}');
+      return;
+    } on MissingPluginException {
+      if (context.mounted) _toast(context, '这台设备不支持导入');
+      return;
+    } catch (_) {
+      if (context.mounted) {
+        _toast(context, '导入失败，请确认选的是账本导出的文件');
+      }
+      return;
+    }
+    if (!context.mounted) return;
+    if (imported == null) {
+      _toast(context, '已取消导入');
+      return;
+    }
+
+    final first = imported.firstDate;
+    final last = imported.lastDate;
+    final range = first == null || last == null
+        ? '没有记录'
+        : '${_dateText(first)} — ${_dateText(last)}';
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          '导入 ${imported!.entries.length} 笔',
+          style: const TextStyle(fontSize: 15),
+        ),
+        content: Text(
+          '$range\n\n'
+          '合并：保留现有 ${app.entries.length} 笔，跳过同名、同金额、同日期、同来源的重复。\n'
+          '覆盖：清空现有 ${app.entries.length} 笔，换成本次导入'
+          '${imported.budget != null ? '，预算更新为 ¥${_trim(imported.budget!)}' : ''}。',
+          style: const TextStyle(fontSize: 13, height: 1.5),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, 'merge'),
+            child: const Text('合并'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, 'replace'),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('覆盖'),
+          ),
+        ],
+      ),
+    );
+    if (choice == null || !context.mounted) return;
+
+    try {
+      if (choice == 'merge') {
+        final r = await app.mergeEntries(imported.entries);
+        final skipped = r.skipped > 0 ? '，跳过 ${r.skipped} 笔重复' : '';
+        if (context.mounted) _toast(context, '已合并 ${r.added} 笔$skipped');
+      } else {
+        await app.replaceEntries(imported.entries, budget: imported.budget);
+        if (context.mounted) {
+          _toast(context, '已导入 ${imported.entries.length} 笔，原记录已清空');
+        }
+      }
+    } catch (_) {
+      if (context.mounted) _toast(context, '导入失败，请再试一次');
+    }
+  }
+
+  String _dateText(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-'
+      '${d.day.toString().padLeft(2, '0')}';
+
+  void _toast(BuildContext context, String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), duration: const Duration(seconds: 2)),
+    );
+  }
+
   Future<void> _openUrl(
-      BuildContext context, String url, String copy, String what) async {
+    BuildContext context,
+    String url,
+    String copy,
+    String what,
+  ) async {
     var ok = false;
     try {
-      ok = await launchUrl(Uri.parse(url),
-          mode: LaunchMode.externalApplication);
+      ok = await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      );
     } catch (_) {
       ok = false;
     }
@@ -255,8 +484,9 @@ class SettingsPage extends StatelessWidget {
   }
 
   Future<void> _editBudget(BuildContext context) async {
-    final controller =
-        TextEditingController(text: app.budget.toStringAsFixed(0));
+    final controller = TextEditingController(
+      text: app.budget.toStringAsFixed(0),
+    );
     final value = await showDialog<double>(
       context: context,
       builder: (ctx) => AlertDialog(

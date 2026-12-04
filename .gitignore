@@ -52,3 +52,6 @@ app.*.map.json
 *.aab
 *.zip
 *.7z
+
+# 本地真机/模拟器测试留下的截图与数据库备份
+.backup_vm/

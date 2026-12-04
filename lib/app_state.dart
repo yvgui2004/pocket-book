@@ -1,13 +1,43 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 
+import 'agent/ai_config.dart';
 import 'db.dart';
 import 'models.dart';
 
 class AppState extends ChangeNotifier {
   final DateTime Function() _clock;
 
+  /// 测试时替换落库实现；正常运行时走 sqflite。
+  final Future<Entry> Function(Entry)? _insert;
+
+  /// 测试时替换删除实现；正常运行时走 sqflite。
+  final Future<void> Function(int)? _delete;
+
+  /// 测试时替换覆盖导入实现；正常运行时走 sqflite。
+  final Future<List<Entry>> Function(List<Entry>)? _replace;
+
+  /// 测试时替换设置写入；正常运行时走 sqflite。
+  final Future<void> Function(String key, String value)? _save;
+
   /// [clock] 仅用于测试固定「今天」，正常运行时取系统时间。
-  AppState({DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
+  AppState({
+    DateTime Function()? clock,
+    Future<Entry> Function(Entry)? insert,
+    Future<void> Function(int)? deleteEntry,
+    Future<List<Entry>> Function(List<Entry>)? replace,
+    Future<void> Function(String key, String value)? saveSetting,
+  }) : _clock = clock ?? DateTime.now,
+       // 命名参数不能以下划线开头，这里用不了 initializing formal。
+       // ignore: prefer_initializing_formals
+       _insert = insert,
+       // ignore: prefer_initializing_formals
+       _delete = deleteEntry,
+       // ignore: prefer_initializing_formals
+       _replace = replace,
+       // ignore: prefer_initializing_formals
+       _save = saveSetting;
 
   List<Entry> entries = [];
   double budget = 1200;
@@ -17,6 +47,21 @@ class AppState extends ChangeNotifier {
   double fontScale = 1.0;
   bool loaded = false;
 
+  /// 本次运行内是否隐藏观察条；重新打开 App 后恢复。
+  bool insightsDismissed = false;
+
+  /// 问账本最近几条问答，最新在前，最多 8 条。
+  List<AskRecord> askHistory = [];
+
+  // AI 输入理解：默认关闭，关闭时 App 行为与老版本完全一致。
+  bool aiEnabled = false;
+  String aiProvider = 'deepseek';
+  String aiBaseUrl = AiConfig.deepseek.baseUrl;
+  String aiModel = AiConfig.deepseek.model;
+
+  AiConfig get aiConfig =>
+      AiConfig(provider: aiProvider, baseUrl: aiBaseUrl, model: aiModel);
+
   Future<void> load() async {
     entries = await DB.loadEntries();
     final s = await DB.loadSettings();
@@ -25,8 +70,45 @@ class AppState extends ChangeNotifier {
     dayStartHour = int.tryParse(s['dayStartHour'] ?? '') ?? 7;
     nightStartHour = int.tryParse(s['nightStartHour'] ?? '') ?? 19;
     fontScale = double.tryParse(s['fontScale'] ?? '') ?? 1.0;
+    aiEnabled = s['aiEnabled'] == '1';
+    aiProvider = s['aiProvider'] ?? 'deepseek';
+    aiBaseUrl = s['aiBaseUrl'] ?? AiConfig.deepseek.baseUrl;
+    aiModel = s['aiModel'] ?? AiConfig.deepseek.model;
+    askHistory = _parseAskHistory(s['askHistory']);
     loaded = true;
     notifyListeners();
+  }
+
+  static List<AskRecord> _parseAskHistory(String? raw) {
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      final data = jsonDecode(raw);
+      if (data is! List) return [];
+      return [
+        for (final item in data)
+          if (item is Map)
+            AskRecord.fromMap(item.map((k, v) => MapEntry('$k', v))),
+      ].take(8).toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> addAskRecord(AskRecord record) async {
+    askHistory.removeWhere((r) => r.question == record.question);
+    askHistory.insert(0, record);
+    if (askHistory.length > 8) askHistory = askHistory.sublist(0, 8);
+    notifyListeners();
+    await _persist(
+      'askHistory',
+      jsonEncode([for (final r in askHistory) r.toMap()]),
+    );
+  }
+
+  Future<void> clearAskHistory() async {
+    askHistory = [];
+    notifyListeners();
+    await _persist('askHistory', '[]');
   }
 
   DateTime get today {
@@ -85,9 +167,12 @@ class AppState extends ChangeNotifier {
       .trim()
       .toLowerCase()
       .split(RegExp(r'\s+'))
-      .map((t) => _normalize(t)
-          .replaceFirst(RegExp(r'^[¥￥]'), '')
-          .replaceFirst(RegExp(r'元$'), ''))
+      .map(
+        (t) =>
+            _normalize(t)
+                .replaceFirst(RegExp(r'^[¥￥]'), '')
+                .replaceFirst(RegExp(r'元$'), ''),
+      )
       .where((t) => t.isNotEmpty)
       .toList();
 
@@ -124,7 +209,8 @@ class AppState extends ChangeNotifier {
     final terms = parseTerms(rawQuery);
     final t = today;
     final result = entries.where((e) {
-      if (scope == 'month' && !(e.date.year == t.year && e.date.month == t.month)) {
+      if (scope == 'month' &&
+          !(e.date.year == t.year && e.date.month == t.month)) {
         return false;
       }
       if (scope == 'year' && e.date.year != t.year) return false;
@@ -170,19 +256,23 @@ class AppState extends ChangeNotifier {
   int get weekDaysLeft => weekBlockEnd - today.day + 1;
 
   double get weekTotal => entries
-      .where((e) =>
-          e.date.year == today.year &&
-          e.date.month == today.month &&
-          e.date.day >= weekBlockStart &&
-          e.date.day <= weekBlockEnd)
+      .where(
+        (e) =>
+            e.date.year == today.year &&
+            e.date.month == today.month &&
+            e.date.day >= weekBlockStart &&
+            e.date.day <= weekBlockEnd,
+      )
       .fold(0.0, (s, e) => s + e.amount);
 
   /// 本月某天之前（不含当天）已花
   double monthTotalBefore(int day) => entries
-      .where((e) =>
-          e.date.year == today.year &&
-          e.date.month == today.month &&
-          e.date.day < day)
+      .where(
+        (e) =>
+            e.date.year == today.year &&
+            e.date.month == today.month &&
+            e.date.day < day,
+      )
       .fold(0.0, (s, e) => s + e.amount);
 
   /// 第 [day] 天当天的「本月每日可用」快照：
@@ -203,17 +293,86 @@ class AppState extends ChangeNotifier {
   /// 本周进度条的可用额度：周首日锁定的本周总预算
   double get weekAvailableBase => weekBase;
 
-  double get weekDaily => weekDaysLeft > 0 ? weekRemain / weekDaysLeft : weekRemain;
+  double get weekDaily =>
+      weekDaysLeft > 0 ? weekRemain / weekDaysLeft : weekRemain;
   double get weekAvg => weekTotal / weekElapsed;
 
   Future<void> addEntries(List<ParseItem> items) => addEntriesTo(today, items);
 
   Future<void> addEntriesTo(DateTime date, List<ParseItem> items) async {
-    for (final it in items.where((i) => i.ok)) {
-      final e = await DB.insertEntry(
-        Entry(name: it.name, amount: it.amount, date: date),
+    await addDrafts(
+      items
+          .where((i) => i.ok)
+          .map(
+            (i) => DraftEntry(
+              name: i.name,
+              amount: i.amount,
+              date: date,
+              source: 'manual',
+            ),
+          )
+          .toList(),
+    );
+  }
+
+  /// 逐条按各自日期落库，支持一句话跨天。
+  Future<List<Entry>> addDrafts(List<DraftEntry> drafts) async {
+    final insert = _insert ?? DB.insertEntry;
+    final added = <Entry>[];
+    for (final d in drafts) {
+      final e = await insert(
+        Entry(name: d.name, amount: d.amount, date: d.date, source: d.source),
       );
       entries.add(e);
+      added.add(e);
+    }
+    notifyListeners();
+    return added;
+  }
+
+  /// 撤销刚记上的一批（只传 id，界面已经知道是哪些）。
+  Future<void> deleteEntries(Iterable<int> ids) async {
+    final wanted = ids.toSet();
+    entries.removeWhere((e) => wanted.contains(e.id));
+    notifyListeners();
+    final remove = _delete ?? DB.deleteEntry;
+    for (final id in wanted) {
+      await remove(id);
+    }
+  }
+
+  /// 合并导入：同名、同金额、同日期、同来源视为重复，跳过。
+  Future<({int added, int skipped})> mergeEntries(List<Entry> incoming) async {
+    String keyOf(Entry e) =>
+        '${Entry.dateKey(e.date)}|${e.name}|'
+        '${e.amount.toStringAsFixed(2)}|${e.source}';
+
+    final seen = entries.map(keyOf).toSet();
+    final insert = _insert ?? DB.insertEntry;
+    var added = 0;
+    var skipped = 0;
+    for (final e in incoming) {
+      if (!seen.add(keyOf(e))) {
+        skipped++;
+        continue;
+      }
+      final saved = await insert(
+        Entry(name: e.name, amount: e.amount, date: e.date, source: e.source),
+      );
+      entries.add(saved);
+      added++;
+    }
+    if (added > 0) notifyListeners();
+    return (added: added, skipped: skipped);
+  }
+
+  /// 覆盖导入：清空现有记录后整批写入；给了预算就一起更新。
+  Future<void> replaceEntries(List<Entry> incoming, {double? budget}) async {
+    final replace = _replace ?? DB.replaceAll;
+    entries = await replace(incoming);
+    if (budget != null && budget > 0) {
+      this.budget = budget;
+      await _persist('budget', budget.toString());
     }
     notifyListeners();
   }
@@ -224,29 +383,66 @@ class AppState extends ChangeNotifier {
     await DB.deleteEntry(id);
   }
 
+  Future<void> _persist(String key, String value) async {
+    await (_save ?? DB.saveSetting)(key, value);
+  }
+
+  /// 本次运行内隐藏观察条；不落库，App 重启后恢复显示。
+  void dismissInsights() {
+    if (insightsDismissed) return;
+    insightsDismissed = true;
+    notifyListeners();
+  }
+
   Future<void> setBudget(double v) async {
     budget = v;
-    await DB.saveSetting('budget', v.toString());
+    await _persist('budget', v.toString());
     notifyListeners();
   }
 
   Future<void> setThemeMode(String v) async {
     themeMode = v;
-    await DB.saveSetting('themeMode', v);
+    await _persist('themeMode', v);
     notifyListeners();
   }
 
   Future<void> setDayNight(int dayHour, int nightHour) async {
     dayStartHour = dayHour;
     nightStartHour = nightHour;
-    await DB.saveSetting('dayStartHour', dayHour.toString());
-    await DB.saveSetting('nightStartHour', nightHour.toString());
+    await _persist('dayStartHour', dayHour.toString());
+    await _persist('nightStartHour', nightHour.toString());
     notifyListeners();
   }
 
   Future<void> setFontScale(double v) async {
     fontScale = v;
-    await DB.saveSetting('fontScale', v.toString());
+    await _persist('fontScale', v.toString());
+    notifyListeners();
+  }
+
+  Future<void> setAiEnabled(bool v) async {
+    aiEnabled = v;
+    await _persist('aiEnabled', v ? '1' : '0');
+    notifyListeners();
+  }
+
+  Future<void> setAiConfig({
+    String? provider,
+    String? baseUrl,
+    String? model,
+  }) async {
+    if (provider != null) {
+      aiProvider = provider;
+      await _persist('aiProvider', provider);
+    }
+    if (baseUrl != null) {
+      aiBaseUrl = baseUrl.trim();
+      await _persist('aiBaseUrl', aiBaseUrl);
+    }
+    if (model != null) {
+      aiModel = model.trim();
+      await _persist('aiModel', aiModel);
+    }
     notifyListeners();
   }
 }
