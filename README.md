@@ -9,13 +9,16 @@
 *Pocket Book — a one-line expense tracker for Android with an AI ledger assistant: ask in plain language, draft entries, and keep the ledger on device.*
 
 <p align="center">
+  <a href="https://yvgui2004.github.io/pocket-book/">
+    <img src="https://img.shields.io/badge/%E4%B8%BB%E9%A1%B5-%E6%88%AA%E5%9B%BE%E4%B8%8E%E4%B8%8B%E8%BD%BD-B4443C?style=for-the-badge" alt="主页：截图与下载" height="42">
+  </a>
   <a href="https://github.com/yvgui2004/pocket-book/releases/latest">
     <img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-Android%20APK-1F3A5F?style=for-the-badge&logo=android&logoColor=white" alt="下载 Android APK" height="42">
   </a>
   <br>
   <sub>Android 7.0+ · 绝大多数手机选 arm64-v8a，老款 32 位选 armeabi-v7a</sub>
   <br>
-  <sub>发布页：<a href="https://github.com/yvgui2004/pocket-book/releases">github.com/yvgui2004/pocket-book/releases</a></sub>
+  <sub>在线主页：<a href="https://yvgui2004.github.io/pocket-book/">yvgui2004.github.io/pocket-book</a> · 发布页：<a href="https://github.com/yvgui2004/pocket-book/releases">GitHub Releases</a></sub>
 </p>
 
 <p align="center">
