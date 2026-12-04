@@ -4,9 +4,13 @@
 
 *Pocket Book — a local-only, one-line expense tracker for Android.*
 
-| 今日 | 账单 · 设置 |
+<p align="center">
+  <img src="docs/screenshots/today.png" width="320" alt="今日页：账本排版">
+</p>
+
+| 账单 | 设置 |
 |:---:|:---:|
-| <img src="docs/screenshots/today.png" width="300" alt="今日页：账本排版"> | <img src="docs/screenshots/bills.png" width="250" alt="账单页"> <img src="docs/screenshots/settings.png" width="250" alt="设置页"> |
+| <img src="docs/screenshots/bills.png" width="260" alt="账单页"> | <img src="docs/screenshots/settings.png" width="260" alt="设置页"> |
 
 ## 本次更新（1.0.23）
 
