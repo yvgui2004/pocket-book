@@ -53,6 +53,9 @@ app.*.map.json
 *.zip
 *.7z
 
+# 例外：1.0.23 升级桥梁必须入库，严格不可修改。见 bridge/README.md
+!bridge/pocket-book-1.0.23-arm64.apk
+
 # Android 发布签名：密钥和密码只留在本机，绝不入库
 android/key.properties
 *.jks
