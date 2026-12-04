@@ -4,9 +4,20 @@
 
 *Pocket Book — a local-only, one-line expense tracker for Android.*
 
-| 今日 | 账单 | 设置 |
-|:---:|:---:|:---:|
-| <img src="docs/screenshots/today.png" width="230"> | <img src="docs/screenshots/bills.png" width="230"> | <img src="docs/screenshots/settings.png" width="230"> |
+| 今日 | 账单 · 设置 |
+|:---:|:---:|
+| <img src="docs/screenshots/today.png" width="290" alt="今日页：账本排版"> | <img src="docs/screenshots/bills.png" width="210" alt="账单页"> <img src="docs/screenshots/settings.png" width="210" alt="设置页"> |
+
+## 本次更新（1.0.23）
+
+- **账本排版**：浅色主题换成暖纸色，余额用系统衬线，红色账本边线从标题贯到条目，明细用点线引导
+- **观察条常驻**：去掉左侧红线、展开箭头和关闭按钮，只保留标题与说明，和正文共用左边缘
+- **对齐修正**：本月 / 本周余额与「余 N 天」、日均共用右边缘；列表合计与明细金额右对齐；日期与星期基线对齐
+- **不变的部分**：额度、周 / 月统计和观察规则未改动；保留 48dp 触控目标、系统字号叠加和整页滚动
+
+| 额度行：金额与右侧信息共用边缘 | 观察条：常驻两行，无红线 / 箭头 / 关闭 |
+|:---:|:---:|
+| <img src="docs/screenshots/detail-budget.png" width="380" alt="额度行右对齐"> | <img src="docs/screenshots/detail-note.png" width="380" alt="常驻观察条"> |
 
 ## 功能
 
