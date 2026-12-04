@@ -9,7 +9,9 @@ import '../app_state.dart';
 import '../insights.dart';
 import '../models.dart';
 import '../parser.dart';
+import '../route_observer.dart';
 import '../theme.dart';
+import '../widgets/ai_entry_mark.dart';
 import '../widgets/animated_ledger.dart';
 import '../widgets/draft_confirm_card.dart';
 import '../widgets/insight_banner.dart';
@@ -41,7 +43,7 @@ class TodayPage extends StatefulWidget {
   State<TodayPage> createState() => _TodayPageState();
 }
 
-class _TodayPageState extends State<TodayPage> {
+class _TodayPageState extends State<TodayPage> with RouteAware {
   final _controller = TextEditingController();
   final _focus = FocusNode();
   List<ParseItem> _parsed = [];
@@ -54,6 +56,7 @@ class _TodayPageState extends State<TodayPage> {
   bool _confirming = false;
   List<DraftEntry> _drafts = [];
   int _aiSeq = 0;
+  PageRoute<dynamic>? _route;
 
   @override
   void initState() {
@@ -62,7 +65,26 @@ class _TodayPageState extends State<TodayPage> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route is PageRoute<dynamic> && route != _route) {
+      if (_route != null) appRouteObserver.unsubscribe(this);
+      _route = route;
+      appRouteObserver.subscribe(this, route);
+    }
+  }
+
+  /// 打开二级页面时先收掉输入框焦点。
+  ///
+  /// 否则从搜索、问账本等页面返回时，焦点会被恢复到输入框，
+  /// 输入法跟着自己弹出来。
+  @override
+  void didPushNext() => _focus.unfocus();
+
+  @override
   void dispose() {
+    appRouteObserver.unsubscribe(this);
     _controller.removeListener(_onChanged);
     _controller.dispose();
     _focus.dispose();
@@ -286,24 +308,25 @@ class _TodayPageState extends State<TodayPage> {
               child: Column(
                 children: [
                   Expanded(
-                    child: SingleChildScrollView(
-                      keyboardDismissBehavior:
-                          ScrollViewKeyboardDismissBehavior.onDrag,
-                      child: Stack(
-                        children: [
-                          // 账本装订边：从顶栏下方贯穿到列表末尾。
-                          Positioned(
-                            left: 1,
-                            top: 58,
-                            bottom: 0,
-                            child: Container(
-                              width: 1,
-                              color: c.warn.withValues(
-                                alpha: c.isDark ? 0.22 : 0.28,
-                              ),
+                    child: Stack(
+                      children: [
+                        // 账本装订边：钉在首页左侧，不随列表滚动。
+                        Positioned(
+                          left: 1,
+                          top: 58,
+                          bottom: 0,
+                          child: Container(
+                            key: const Key('today-binding'),
+                            width: 1,
+                            color: c.warn.withValues(
+                              alpha: c.isDark ? 0.22 : 0.28,
                             ),
                           ),
-                          Padding(
+                        ),
+                        SingleChildScrollView(
+                          keyboardDismissBehavior:
+                              ScrollViewKeyboardDismissBehavior.onDrag,
+                          child: Padding(
                             padding: const EdgeInsets.only(left: 16),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -333,8 +356,8 @@ class _TodayPageState extends State<TodayPage> {
                               ],
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                   if (_busy)
@@ -390,7 +413,7 @@ class _TodayPageState extends State<TodayPage> {
               ),
             ),
           ),
-          _iconBtn(c, Icons.chat_bubble_outline_rounded, '问账本', _openAsk),
+          AiEntryMark(colors: c, onTap: _openAsk),
           _iconBtn(c, Icons.search_rounded, '搜索', _openSearch),
           _iconBtn(c, Icons.list_alt_rounded, '账单', () {
             Navigator.push(
@@ -900,6 +923,9 @@ class _TodayPageState extends State<TodayPage> {
     final actionFg = c.bg;
     final fieldLine = c.isDark ? c.line : const Color(0xFFCFC5B2);
     return Padding(
+      // 解析预览等兄弟节点会按需插到输入栏前面；用固定 Key 保住
+      // 输入框的 Element，否则每敲一个字输入栏都被重建，输入法会收起。
+      key: const ValueKey('today-input-bar'),
       padding: const EdgeInsets.only(left: 16),
       child: Row(
         children: [

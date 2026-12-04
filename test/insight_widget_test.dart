@@ -34,7 +34,8 @@ void main() {
     expect(find.byIcon(Icons.chevron_right), findsNothing);
 
     await tester.tap(banner);
-    await tester.pumpAndSettle();
+    // 常驻呼吸动画不会停，不能用 pumpAndSettle。
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('本月观察'), findsNothing);
     expect(banner, findsOneWidget);
   });
@@ -60,7 +61,8 @@ void main() {
     expect(find.byKey(const ValueKey('insight-dismiss')), findsNothing);
 
     await tester.tap(banner);
-    await tester.pumpAndSettle();
+    // 常驻呼吸动画不会停，不能用 pumpAndSettle。
+    await tester.pump(const Duration(milliseconds: 500));
     expect(banner, findsOneWidget);
     expect(find.text('本月观察'), findsNothing);
   });

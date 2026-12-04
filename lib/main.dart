@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_state.dart';
 import 'pages/today_page.dart';
+import 'route_observer.dart';
 import 'theme.dart';
 
 void main() async {
@@ -76,6 +77,7 @@ class _PocketBookAppState extends State<PocketBookApp> {
           theme: buildAppTheme(AppColors.light),
           darkTheme: buildAppTheme(AppColors.dark),
           themeMode: _mode(),
+          navigatorObservers: [appRouteObserver],
           builder: (context, child) {
             return MediaQuery(
               data: MediaQuery.of(context).copyWith(
