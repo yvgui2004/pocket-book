@@ -128,7 +128,11 @@ class LedgerTools {
                 'type': 'object',
                 'properties': {
                   'name': {'type': 'string', 'description': '账目名称，1-30 个字。'},
-                  'amount': {'type': 'number', 'description': '金额，单位元，大于 0。'},
+                  'amount': {
+                    'type': 'number',
+                    'description':
+                        '金额，单位元，大于 0；返现、退款、优惠要先从支出里扣掉，填实际净支出。',
+                  },
                   'date': {
                     'type': 'string',
                     'description': 'yyyy-MM-dd，默认今天；不能晚于今天，最多回看一年。',

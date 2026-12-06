@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_book/agent/ai_parser.dart';
+import 'package:pocket_book/agent/prompt.dart';
 import 'package:pocket_book/models.dart';
 
 void main() {
@@ -59,6 +60,22 @@ void main() {
       today: today,
     );
     expect(first(drafts).note!.runes.length, 60);
+  });
+
+  test('返现冲减后的净额正常入库', () {
+    final drafts = parseAiResponse(
+      '{"items":[{"name":"烤肉饭","amount":9,"date":"2026-12-04","note":"烤肉饭14元，返现5元"}]}',
+      today: today,
+    );
+    expect(first(drafts).amount, 9);
+    expect(first(drafts).note, '烤肉饭14元，返现5元');
+  });
+
+  test('解析提示词说明返现要冲减成净支出', () {
+    final p = buildSystemPrompt(today);
+    expect(p, contains('返现'));
+    expect(p, contains('净支出'));
+    expect(p, contains('"amount":9'));
   });
 
   group('整包校验，坏一条就整体拒绝', () {

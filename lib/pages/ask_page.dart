@@ -280,7 +280,7 @@ class _AskPageState extends State<AskPage> {
                 ),
               ),
               const SizedBox(width: 8),
-              Text('正在查账…', style: TextStyle(fontSize: 12, color: c.sub)),
+              Text('正在思考…', style: TextStyle(fontSize: 12, color: c.sub)),
             ],
           ),
         ],
@@ -447,17 +447,16 @@ class _AskPageState extends State<AskPage> {
                 style: TextStyle(fontSize: 10, color: c.sub),
               ),
               const SizedBox(width: 10),
-              FilledButton(
+              IconButton.filled(
                 onPressed: canSend ? _ask : null,
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(72, 32),
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  textStyle: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
+                tooltip: '查一下',
+                icon: const Icon(Icons.check_rounded, size: 18),
+                style: IconButton.styleFrom(
+                  minimumSize: const Size(40, 32),
+                  padding: EdgeInsets.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  shape: const StadiumBorder(),
                 ),
-                child: const Text('查一下'),
               ),
             ],
           ),

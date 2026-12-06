@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -100,7 +102,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField), '这个月花了多少');
     await tester.pump();
-    await tester.tap(find.text('查一下'));
+    await tester.tap(find.byTooltip('查一下'));
     await tester.pumpAndSettle();
 
     expect(agent.calls, 1);
@@ -108,6 +110,32 @@ void main() {
     expect(find.text('本月共 ¥320.00，主要在食堂。'), findsOneWidget);
     expect(find.textContaining('查了 1 次'), findsOneWidget);
     expect(find.textContaining('汇总'), findsOneWidget);
+  });
+
+  testWidgets('等待回答时显示正在思考', (tester) async {
+    final app = testApp();
+    final gate = Completer<AskAnswer>();
+    final agent = FakeAgent((_) => gate.future);
+    await pumpAsk(tester, app, agent: agent);
+
+    await tester.enterText(find.byType(TextField), '这个月花了多少');
+    await tester.pump();
+
+    // 提交按钮是一个勾，不再是一行文字。
+    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+    expect(find.text('查一下'), findsNothing);
+
+    await tester.tap(find.byTooltip('查一下'));
+    await tester.pump();
+
+    expect(find.text('正在思考…'), findsOneWidget);
+    expect(find.text('正在查账…'), findsNothing);
+
+    gate.complete(const AskAnswer('本月共 ¥320.00。', []));
+    await tester.pumpAndSettle();
+
+    expect(find.text('正在思考…'), findsNothing);
+    expect(find.text('本月共 ¥320.00。'), findsOneWidget);
   });
 
   testWidgets('点建议问题直接查', (tester) async {
@@ -142,7 +170,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField), '这个月花了多少');
     await tester.pump();
-    await tester.tap(find.text('查一下'));
+    await tester.tap(find.byTooltip('查一下'));
     await tester.pumpAndSettle();
 
     expect(agent.calls, 0);
@@ -202,7 +230,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField), '这个月花了多少');
     await tester.pump();
-    await tester.tap(find.text('查一下'));
+    await tester.tap(find.byTooltip('查一下'));
     await tester.pumpAndSettle();
 
     expect(app.askHistory, hasLength(1));
