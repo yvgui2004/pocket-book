@@ -28,6 +28,8 @@ class _AskPageState extends State<AskPage> {
   late final KeyStore _keys = widget.keyStore ?? SecureKeyStore();
 
   bool _busy = false;
+  bool _committing = false;
+  bool _undoing = false;
   String? _error;
   AskAnswer? _answer;
   List<DraftEntry> _drafts = [];
@@ -118,23 +120,29 @@ class _AskPageState extends State<AskPage> {
   }
 
   Future<void> _editDraft(int index) async {
+    if (_committing || index < 0 || index >= _drafts.length) return;
     final updated = await DraftEditDialog.show(context, _drafts[index]);
-    if (updated != null && mounted) {
+    if (updated != null && mounted && !_committing && index < _drafts.length) {
       setState(() => _drafts[index] = updated);
     }
   }
 
   void _deleteDraft(int index) {
+    if (_committing || index < 0 || index >= _drafts.length) return;
     setState(() => _drafts.removeAt(index));
   }
 
   void _cancelDrafts() {
+    // Once confirmed, the snapshot is already being written; hiding the card here
+    // would tell the user it was cancelled while the entries still land.
+    if (_committing) return;
     setState(() => _drafts = []);
   }
 
   Future<void> _commitDrafts() async {
-    if (_drafts.isEmpty) return;
+    if (_drafts.isEmpty || _committing) return;
     final drafts = List.of(_drafts);
+    setState(() => _committing = true);
     try {
       final added = await widget.app.addDrafts(drafts);
       if (!mounted) return;
@@ -145,12 +153,16 @@ class _AskPageState extends State<AskPage> {
     } catch (_) {
       if (!mounted) return;
       setState(() => _error = '记账失败，请再试一次');
+    } finally {
+      if (mounted) setState(() => _committing = false);
     }
   }
 
   Future<void> _undoCommit() async {
+    if (_undoing) return;
     final added = List.of(_committed);
     if (added.isEmpty) return;
+    setState(() => _undoing = true);
     final ids = added.map((e) => e.id).whereType<int>().toList();
     try {
       await widget.app.deleteEntries(ids);
@@ -165,6 +177,8 @@ class _AskPageState extends State<AskPage> {
     } catch (_) {
       if (!mounted) return;
       setState(() => _error = '撤销失败，请到首页左滑删除');
+    } finally {
+      if (mounted) setState(() => _undoing = false);
     }
   }
 
@@ -296,6 +310,7 @@ class _AskPageState extends State<AskPage> {
             DraftConfirmCard(
               drafts: _drafts,
               title: 'AI 起草',
+              busy: _committing,
               onEdit: _editDraft,
               onDelete: _deleteDraft,
               onCancel: _cancelDrafts,

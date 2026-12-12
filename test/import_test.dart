@@ -110,4 +110,21 @@ void main() {
     expect(app.entries, hasLength(2));
     expect(find.text('已取消导入'), findsOneWidget);
   });
+
+  testWidgets('快照解析失败时不弹覆盖、现有账目和预算原样保留', (tester) async {
+    final app = testApp();
+    await pumpSettings(
+      tester,
+      app,
+      () async => throw const FormatException('账本里有 1 条无效记录，未导入任何数据'),
+    );
+
+    await tester.tap(find.text('导入账本'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('账本里有 1 条无效记录'), findsOneWidget);
+    expect(find.textContaining('覆盖：清空现有'), findsNothing);
+    expect(app.entries, hasLength(2));
+    expect(app.budget, 1200);
+  });
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_book/agent/ai_client.dart';
@@ -203,5 +205,71 @@ void main() {
 
     expect(find.text('AI 理解为'), findsOneWidget);
     expect(find.text('记上 2 笔'), findsOneWidget);
+  });
+
+  testWidgets('手工记账落库期间重复点击只提交一次', (tester) async {
+    final gate = Completer<Entry>();
+    var calls = 0;
+    final app = AppState(
+      insert: (e) {
+        calls++;
+        return gate.future;
+      },
+    );
+    await tester.pumpWidget(host(app, FakeAiParser((_, _) async => [])));
+    await tester.enterText(find.byType(TextField), '炒饭10');
+    await tester.pump();
+
+    await tester.tap(find.text('记上'));
+    await tester.pump();
+    await tester.tap(find.text('记上'), warnIfMissed: false);
+    await tester.pump();
+
+    expect(calls, 1);
+    gate.complete(Entry(id: 1, name: '炒饭', amount: 10, date: app.today));
+    await settleAi(tester);
+    expect(app.entries, hasLength(1));
+  });
+
+  testWidgets('AI 草稿确认期间重复点击只提交一次', (tester) async {
+    final gate = Completer<Entry>();
+    var calls = 0;
+    final app = AppState(
+      insert: (e) {
+        calls++;
+        return gate.future;
+      },
+    )..aiEnabled = true;
+    final parser = FakeAiParser(
+      (_, today) async => [
+        DraftEntry(name: '火锅', amount: 258, date: today, source: 'ai'),
+      ],
+    );
+    await tester.pumpWidget(host(app, parser));
+    await tester.enterText(find.byType(TextField), '昨天和同事吃火锅258');
+    await tester.pump();
+    await tester.tap(find.text('AI 试试'));
+    await settleAi(tester);
+
+    await tester.tap(find.text('记上 1 笔'));
+    await tester.pump();
+    await tester.tap(find.text('记上 1 笔'));
+    await tester.pump();
+
+    // 落库完成前，确认卡上的取消、编辑和删除都不能改变这组快照。
+    await tester.tap(find.text('取消'));
+    await tester.tap(find.text('火锅'));
+    await tester.tap(find.byIcon(Icons.remove_circle_outline));
+    await tester.pump();
+
+    expect(find.text('记上 1 笔'), findsOneWidget);
+    expect(find.text('修改这一笔'), findsNothing);
+    expect(app.entries, isEmpty);
+    expect(calls, 1);
+    gate.complete(
+      Entry(id: 1, name: '火锅', amount: 258, date: app.today, source: 'ai'),
+    );
+    await settleAi(tester);
+    expect(app.entries, hasLength(1));
   });
 }

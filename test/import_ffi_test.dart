@@ -13,7 +13,13 @@ void main() {
     databaseFactory = databaseFactoryFfi;
   });
 
-  Future<String> makeSnapshot(Directory dir, {bool withEntries = true}) async {
+  Future<String> makeSnapshot(
+    Directory dir, {
+    bool withEntries = true,
+    bool withInvalidEntry = false,
+    String invalidDate = 'not-a-date',
+    String budget = '1200',
+  }) async {
     final path = '${dir.path}/ledger.db';
     final db = await databaseFactory.openDatabase(
       path,
@@ -43,8 +49,16 @@ void main() {
         'date': '2026-12-04',
         'source': 'ai',
       });
+      if (withInvalidEntry) {
+        await db.insert('entries', {
+          'name': '坏记录',
+          'amount': 30.0,
+          'date': invalidDate,
+          'source': 'manual',
+        });
+      }
     }
-    await db.insert('settings', {'key': 'budget', 'value': '1200'});
+    await db.insert('settings', {'key': 'budget', 'value': budget});
     await db.close();
     return path;
   }
@@ -61,6 +75,64 @@ void main() {
     expect(ledger.entries.single.amount, 20);
     expect(ledger.entries.single.source, 'ai');
     expect(ledger.budget, 1200);
+  });
+
+  test('混合有效和无效记录时整包拒绝并报告无效行数', () async {
+    final dir = await Directory.systemTemp.createTemp('pocket_book_mixed_');
+    addTearDown(() => dir.delete(recursive: true));
+    final path = await makeSnapshot(dir, withInvalidEntry: true);
+
+    await expectLater(
+      () => LedgerImport.readDatabase(path),
+      throwsA(
+        isA<FormatException>().having(
+          (e) => e.message,
+          'message',
+          contains('1 条无效记录'),
+        ),
+      ),
+    );
+  });
+
+  test('导入拒绝会被 DateTime 规范化的非法日历日期', () async {
+    for (final invalidDate in ['2026-02-30', '2026-13-01', '2026-00-10']) {
+      final dir = await Directory.systemTemp.createTemp('pocket_book_date_');
+      addTearDown(() => dir.delete(recursive: true));
+      final path = await makeSnapshot(
+        dir,
+        withInvalidEntry: true,
+        invalidDate: invalidDate,
+      );
+
+      await expectLater(
+        () => LedgerImport.readDatabase(path),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            contains('1 条无效记录'),
+          ),
+        ),
+        reason: '$invalidDate 必须整包拒绝',
+      );
+    }
+  });
+
+  test('导入预算必须有限且在允许范围内', () async {
+    final dir = await Directory.systemTemp.createTemp('pocket_book_budget_');
+    addTearDown(() => dir.delete(recursive: true));
+    final path = await makeSnapshot(dir, budget: 'Infinity');
+
+    await expectLater(
+      () => LedgerImport.readDatabase(path),
+      throwsA(
+        isA<FormatException>().having(
+          (e) => e.message,
+          'message',
+          contains('预算无效'),
+        ),
+      ),
+    );
   });
 
   test('pickAndRead 走 MethodChannel 并删掉临时文件', () async {

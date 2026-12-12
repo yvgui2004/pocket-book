@@ -459,7 +459,85 @@ class AiClient {
     Uri uri,
     Map<String, String> headers,
     Map<String, dynamic> body,
-  ) {
-    return _http.post(uri, headers: headers, body: jsonEncode(body));
+  ) async {
+    var current = uri;
+    var currentHeaders = Map<String, String>.of(headers);
+    var method = 'POST';
+    String? payload = jsonEncode(body);
+
+    for (var redirects = 0; ; redirects++) {
+      final request = http.Request(method, current)
+        ..followRedirects = false
+        ..maxRedirects = 0
+        ..headers.addAll(currentHeaders);
+      if (payload != null) request.body = payload;
+      final streamed = await _http.send(request);
+      final response = await http.Response.fromStream(streamed);
+      if (!_redirectStatuses.contains(response.statusCode)) return response;
+
+      if (redirects >= 4) throw const AiException('服务重定向次数过多');
+      final location = response.headers['location'];
+      if (location == null || location.trim().isEmpty) return response;
+
+      final Uri next;
+      try {
+        next = current.resolve(location.trim()).replace(fragment: '');
+      } on FormatException {
+        throw const AiException('服务重定向地址无效');
+      }
+      if (current.scheme == 'https' && next.scheme != 'https') {
+        throw const AiException('拒绝不安全的 HTTPS 降级重定向');
+      }
+      final validationTarget = Uri(
+        scheme: next.scheme,
+        userInfo: next.userInfo,
+        host: next.host,
+        port: next.hasPort ? next.port : null,
+        path: next.path,
+      );
+      if (AiConfig.validateBaseUrl(validationTarget.toString()) != null) {
+        throw const AiException('服务重定向地址不被允许');
+      }
+
+      final sameOrigin = _sameOrigin(current, next);
+      final preservesBody =
+          response.statusCode == 307 || response.statusCode == 308;
+      if (!sameOrigin && preservesBody) {
+        throw const AiException('拒绝不安全的跨源请求体重定向');
+      }
+      if (!sameOrigin) {
+        // Dart 默认只保护 Authorization 等标准头，x-api-key 必须显式移除。
+        currentHeaders.removeWhere(
+          (key, _) =>
+              key.toLowerCase() == 'authorization' ||
+              key.toLowerCase() == 'x-api-key',
+        );
+      }
+      if (response.statusCode == 301 ||
+          response.statusCode == 302 ||
+          response.statusCode == 303) {
+        method = 'GET';
+        payload = null;
+        currentHeaders.removeWhere(
+          (key, _) =>
+              key.toLowerCase() == 'content-type' ||
+              key.toLowerCase() == 'content-length',
+        );
+      }
+      current = next;
+    }
+  }
+
+  static const _redirectStatuses = {301, 302, 303, 307, 308};
+
+  bool _sameOrigin(Uri a, Uri b) {
+    int port(Uri uri) {
+      if (uri.hasPort) return uri.port;
+      return uri.scheme == 'https' ? 443 : 80;
+    }
+
+    return a.scheme.toLowerCase() == b.scheme.toLowerCase() &&
+        a.host.toLowerCase() == b.host.toLowerCase() &&
+        port(a) == port(b);
   }
 }

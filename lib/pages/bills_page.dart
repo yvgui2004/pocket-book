@@ -716,6 +716,18 @@ class _BillsPageState extends State<BillsPage> {
     );
   }
 
+  Future<bool> _deleteEntry(AppState app, int id) async {
+    try {
+      await app.deleteEntry(id);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('删除失败，请再试一次')));
+      }
+    }
+    return false;
+  }
+
   Widget _entryTile(AppColors c, AppState app, Entry e) {
     return Dismissible(
       key: ValueKey('b-${e.id}'),
@@ -736,9 +748,8 @@ class _BillsPageState extends State<BillsPage> {
           ),
         ),
       ),
-      onDismissed: (_) {
-        if (e.id != null) app.deleteEntry(e.id!);
-      },
+      confirmDismiss: (_) async =>
+          e.id == null ? false : _deleteEntry(app, e.id!),
       child: SizedBox(
         height: 32,
         child: Row(
@@ -899,6 +910,7 @@ class _AddEntrySheetState extends State<_AddEntrySheet> {
   final _controller = TextEditingController();
   final _focus = FocusNode();
   List<ParseItem> _parsed = [];
+  bool _submitting = false;
 
   @override
   void initState() {
@@ -922,9 +934,19 @@ class _AddEntrySheetState extends State<_AddEntrySheet> {
   bool get _allOk => _parsed.isNotEmpty && _parsed.every((p) => p.ok);
 
   Future<void> _submit() async {
-    if (!_allOk) return;
-    await widget.app.addEntriesTo(widget.date, _parsed);
-    if (mounted) Navigator.pop(context);
+    if (!_allOk || _submitting) return;
+    setState(() => _submitting = true);
+    try {
+      await widget.app.addEntriesTo(widget.date, _parsed);
+      if (mounted) Navigator.pop(context);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('记账失败，请再试一次')));
+      }
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
   }
 
   @override
@@ -1020,7 +1042,7 @@ class _AddEntrySheetState extends State<_AddEntrySheet> {
               width: double.infinity,
               height: 40,
               child: FilledButton(
-                onPressed: _allOk ? _submit : null,
+                onPressed: _allOk && !_submitting ? _submit : null,
                 style: FilledButton.styleFrom(
                   backgroundColor: c.accentStrong,
                   disabledBackgroundColor: c.line,

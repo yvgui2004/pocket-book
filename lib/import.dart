@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:sqflite/sqflite.dart';
 
+import 'amount.dart';
+import 'date_parser.dart';
 import 'models.dart';
 
 /// 从导出的 SQLite 快照读出来的账本。
@@ -55,12 +57,16 @@ class LedgerImport {
           .any((c) => c['name'] == 'source');
       final rows = await db.query('entries', orderBy: 'date ASC, id ASC');
       final entries = <Entry>[];
+      var invalidRows = 0;
       for (final row in rows) {
         try {
           final name = (row['name'] as String).trim();
-          final amount = (row['amount'] as num).toDouble();
-          final date = DateTime.parse(row['date'] as String);
-          if (name.isEmpty || !amount.isFinite || amount <= 0) continue;
+          final amount = normalizeAmount(row['amount'] as num);
+          final date = parseLedgerDate(row['date'] as String);
+          if (name.isEmpty || amount == null || date == null) {
+            invalidRows++;
+            continue;
+          }
           entries.add(
             Entry(
               name: name,
@@ -70,11 +76,11 @@ class LedgerImport {
             ),
           );
         } catch (_) {
-          // 单条坏数据跳过，不因为一行毁掉整次导入。
+          invalidRows++;
         }
       }
-      if (entries.isEmpty && rows.isNotEmpty) {
-        throw const FormatException('账本里没有可用的记录');
+      if (invalidRows > 0) {
+        throw FormatException('账本里有 $invalidRows 条无效记录，未导入任何数据');
       }
 
       double? budget;
@@ -86,8 +92,14 @@ class LedgerImport {
           whereArgs: ['budget'],
           limit: 1,
         );
-        if (b.isNotEmpty) budget = double.tryParse('${b.first['value']}');
-      } catch (_) {
+        if (b.isNotEmpty) {
+          budget = parseAmount('${b.first['value']}');
+          if (budget == null) {
+            throw const FormatException('账本预算无效，未导入任何数据');
+          }
+        }
+      } catch (e) {
+        if (e is FormatException) rethrow;
         budget = null;
       }
       return ImportedLedger(entries, budget: budget);

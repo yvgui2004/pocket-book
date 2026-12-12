@@ -173,6 +173,41 @@ void main() {
     });
   });
 
+  test('跨源 303 不转发 Authorization', () async {
+    final seen = <http.Request>[];
+    final mock = MockClient((req) async {
+      seen.add(req);
+      if (seen.length == 1) {
+        return http.Response(
+          '',
+          303,
+          headers: {'location': 'https://other.example/v1/chat/completions'},
+        );
+      }
+      return jsonResponse({
+        'choices': [
+          {
+            'message': {'content': '好'},
+          },
+        ],
+      });
+    });
+
+    final reply = await AiClient(httpClient: mock).chat(
+      config: AiConfig.deepseek,
+      apiKey: 'test-secret',
+      messages: [ChatMessage.user('账本内容')],
+    );
+
+    expect(reply.content, '好');
+    expect(seen, hasLength(2));
+    expect(seen.first.headers['Authorization'], 'Bearer test-secret');
+    expect(seen.last.method, 'GET');
+    expect(seen.last.body, isEmpty);
+    expect(seen.last.headers['Authorization'], isNull);
+    expect(seen.last.headers['x-api-key'], isNull);
+  });
+
   test('401 映射成 Key 无效', () async {
     final mock = MockClient((_) async => jsonResponse({'error': 'bad'}, 401));
     expect(

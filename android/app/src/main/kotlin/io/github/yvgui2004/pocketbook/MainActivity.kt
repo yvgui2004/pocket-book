@@ -23,9 +23,19 @@ class MainActivity : FlutterActivity() {
                 when (call.method) {
                     "exportDatabase" -> startExport(call, result)
                     "pickDatabase" -> startImport(result)
+                    "getVersionName" -> getVersionName(result)
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    private fun getVersionName(result: MethodChannel.Result) {
+        try {
+            val info = packageManager.getPackageInfo(packageName, 0)
+            result.success(info.versionName)
+        } catch (e: Exception) {
+            result.error("version", "无法读取应用版本", null)
+        }
     }
 
     private fun startExport(call: io.flutter.plugin.common.MethodCall, result: MethodChannel.Result) {

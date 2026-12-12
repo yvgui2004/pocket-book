@@ -53,6 +53,7 @@ class _TodayPageState extends State<TodayPage> with RouteAware {
   KeyStore get _keys => widget.keyStore ?? (_ownKeyStore ??= SecureKeyStore());
 
   bool _busy = false;
+  bool _committing = false;
   bool _confirming = false;
   List<DraftEntry> _drafts = [];
   int _aiSeq = 0;
@@ -105,7 +106,7 @@ class _TodayPageState extends State<TodayPage> with RouteAware {
   bool get _allOk => _parsed.isNotEmpty && _parsed.every((p) => p.ok);
 
   Future<void> _submit() async {
-    if (_busy || _confirming) return;
+    if (_busy || _committing || _confirming) return;
     final text = _controller.text.trim();
     if (text.isEmpty) return;
 
@@ -124,14 +125,28 @@ class _TodayPageState extends State<TodayPage> with RouteAware {
 
   Future<void> _commitRegex() async {
     if (!_allOk) return;
-    await widget.app.addEntries(_parsed);
-    _clearInput();
+    await _commit(() => widget.app.addEntries(_parsed));
   }
 
   Future<void> _commitDrafts(List<DraftEntry> drafts) async {
     if (drafts.isEmpty) return;
-    await widget.app.addDrafts(drafts);
-    _clearInput();
+    await _commit(() => widget.app.addDrafts(drafts));
+  }
+
+  Future<void> _commit(Future<void> Function() write) async {
+    if (_committing) return;
+    setState(() => _committing = true);
+    try {
+      await write();
+      _clearInput();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('记账失败，请再试一次')));
+      }
+    } finally {
+      if (mounted) setState(() => _committing = false);
+    }
   }
 
   void _clearInput() {
@@ -224,15 +239,15 @@ class _TodayPageState extends State<TodayPage> with RouteAware {
   }
 
   Future<void> _editDraft(int index) async {
-    if (index < 0 || index >= _drafts.length) return;
+    if (_committing || index < 0 || index >= _drafts.length) return;
     final edited = await DraftEditDialog.show(context, _drafts[index]);
-    if (edited != null && mounted && index < _drafts.length) {
+    if (edited != null && mounted && !_committing && index < _drafts.length) {
       setState(() => _drafts[index] = edited);
     }
   }
 
   void _deleteDraft(int index) {
-    if (index < 0 || index >= _drafts.length) return;
+    if (_committing || index < 0 || index >= _drafts.length) return;
     setState(() {
       _drafts.removeAt(index);
       if (_drafts.isEmpty) _confirming = false;
@@ -240,6 +255,7 @@ class _TodayPageState extends State<TodayPage> with RouteAware {
   }
 
   void _cancelConfirm() {
+    if (_committing) return;
     setState(() {
       _confirming = false;
       _drafts = [];
@@ -365,6 +381,7 @@ class _TodayPageState extends State<TodayPage> with RouteAware {
                   else if (_confirming)
                     DraftConfirmCard(
                       drafts: _drafts,
+                      busy: _committing,
                       onEdit: _editDraft,
                       onDelete: _deleteDraft,
                       onCancel: _cancelConfirm,
@@ -747,6 +764,18 @@ class _TodayPageState extends State<TodayPage> with RouteAware {
     );
   }
 
+  Future<bool> _deleteEntry(AppState app, int id) async {
+    try {
+      await app.deleteEntry(id);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('删除失败，请再试一次')));
+      }
+    }
+    return false;
+  }
+
   Widget _entryTile(AppColors c, AppState app, Entry e) {
     return Dismissible(
       key: ObjectKey(e),
@@ -767,9 +796,8 @@ class _TodayPageState extends State<TodayPage> with RouteAware {
           ),
         ),
       ),
-      onDismissed: (_) {
-        if (e.id != null) app.deleteEntry(e.id!);
-      },
+      confirmDismiss: (_) async =>
+          e.id == null ? false : _deleteEntry(app, e.id!),
       child: SizedBox(
         height: 48,
         child: LayoutBuilder(
@@ -816,7 +844,9 @@ class _TodayPageState extends State<TodayPage> with RouteAware {
                 ),
                 const SizedBox(width: 2),
                 IconButton(
-                  onPressed: e.id == null ? null : () => app.deleteEntry(e.id!),
+                  onPressed: e.id == null
+                      ? null
+                      : () => _deleteEntry(app, e.id!),
                   tooltip: '删除这条记录',
                   icon: Icon(Icons.close_rounded, size: 14, color: c.sub),
                   padding: EdgeInsets.zero,
@@ -908,7 +938,11 @@ class _TodayPageState extends State<TodayPage> with RouteAware {
     final text = _controller.text.trim();
     final hasText = text.isNotEmpty;
     final canSubmit =
-        !_busy && !_confirming && hasText && (_allOk || app.aiEnabled);
+        !_busy &&
+        !_committing &&
+        !_confirming &&
+        hasText &&
+        (_allOk || app.aiEnabled);
     final needsAi =
         app.aiEnabled &&
         !_confirming &&
@@ -964,7 +998,7 @@ class _TodayPageState extends State<TodayPage> with RouteAware {
               width: 48,
               height: 48,
               child: IconButton(
-                onPressed: _busy || !hasText || _confirming
+                onPressed: _busy || _committing || !hasText || _confirming
                     ? null
                     : () => _runAi(_controller.text.trim()),
                 padding: EdgeInsets.zero,

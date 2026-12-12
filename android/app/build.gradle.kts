@@ -15,6 +15,9 @@ val keystoreProperties = Properties().apply {
     }
 }
 val hasReleaseKeystore = keystorePropertiesFile.exists()
+// 正式包必须使用固定 release keystore。CI 只做构建验证，允许退回 debug 签名。
+val allowDebugSigning = (findProperty("allowDebugSigning") as String?)?.toBoolean()
+    ?: (System.getenv("CI") == "true")
 
 android {
     namespace = "io.github.yvgui2004.pocketbook"
@@ -55,14 +58,41 @@ android {
 
     buildTypes {
         release {
-            // 本机有 key.properties 时用正式签名；CI 没配密钥时退回 debug，仅用于构建验证。
-            signingConfig = if (hasReleaseKeystore) {
-                signingConfigs.getByName("release")
-            } else {
-                logger.warn("android/key.properties not found; release build uses debug signing")
-                signingConfigs.getByName("debug")
+            // 本机有 key.properties 时用固定 release keystore；没有则直接失败，
+            // 避免误产出 debug 签名的“正式包”。CI 构建验证可用 CI=true 或
+            // -PallowDebugSigning=true 退回 debug 签名（产物不可分发）。
+            signingConfig = when {
+                hasReleaseKeystore -> signingConfigs.getByName("release")
+                allowDebugSigning -> {
+                    logger.warn(
+                        "android/key.properties not found; release build uses debug signing " +
+                            "(allowDebugSigning). Do not distribute this artifact."
+                    )
+                    signingConfigs.getByName("debug")
+                }
+                // 没有密钥时先配置为 debug；真正执行 release 打包前由下方
+                // task graph 检查统一拦截，build/assemble 也不能绕过。
+                else -> signingConfigs.getByName("debug")
             }
         }
+    }
+}
+
+// 不看命令行字符串，而看实际进入任务图的打包任务。这样 ./gradlew build、
+// ./gradlew assemble 以及直接 assembleRelease/bundleRelease 都走同一道检查。
+gradle.taskGraph.whenReady {
+    val packagesRelease = allTasks.any { task ->
+        task.project == project && task.name in setOf(
+            "assembleRelease",
+            "bundleRelease",
+            "packageRelease",
+        )
+    }
+    if (packagesRelease && !hasReleaseKeystore && !allowDebugSigning) {
+        throw GradleException(
+            "缺少 android/key.properties：正式包必须使用固定 release keystore 签名。" +
+                "仅做构建验证请加 -PallowDebugSigning=true。"
+        )
     }
 }
 

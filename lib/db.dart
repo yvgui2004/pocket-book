@@ -56,22 +56,44 @@ class DB {
     return rows.map(Entry.fromMap).toList();
   }
 
-  static Future<Entry> insertEntry(Entry e) async {
+  static Future<Entry> insertEntry(Entry e) async =>
+      (await insertEntries([e])).single;
+
+  /// 一批账目在同一个事务里写入，任何一条失败都整批回滚。
+  static Future<List<Entry>> insertEntries(List<Entry> items) async {
     final db = await instance;
-    final map = e.toMap()..remove('id');
-    final id = await db.insert('entries', map);
-    return Entry(
-      id: id,
-      name: e.name,
-      amount: e.amount,
-      date: e.date,
-      source: e.source,
-    );
+    return db.transaction((txn) async {
+      final saved = <Entry>[];
+      for (final e in items) {
+        final map = e.toMap()..remove('id');
+        final id = await txn.insert('entries', map);
+        saved.add(
+          Entry(
+            id: id,
+            name: e.name,
+            amount: e.amount,
+            date: e.date,
+            source: e.source,
+          ),
+        );
+      }
+      return saved;
+    });
   }
 
   static Future<void> deleteEntry(int id) async {
     final db = await instance;
     await db.delete('entries', where: 'id = ?', whereArgs: [id]);
+  }
+
+  /// 批量撤销也必须原子完成，避免数据库里只撤销了一半。
+  static Future<void> deleteEntries(Iterable<int> ids) async {
+    final db = await instance;
+    await db.transaction((txn) async {
+      for (final id in ids) {
+        await txn.delete('entries', where: 'id = ?', whereArgs: [id]);
+      }
+    });
   }
 
   /// 覆盖导入：清空后整批写入，返回带新 id 的条目。

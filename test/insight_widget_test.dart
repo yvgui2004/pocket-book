@@ -6,6 +6,8 @@ import 'package:pocket_book/pages/today_page.dart';
 import 'package:pocket_book/theme.dart';
 
 void main() {
+  WidgetController.hitTestWarningShouldBeFatal = true;
+
   testWidgets('观察条只露一条并常驻，没有展开或关闭入口', (tester) async {
     tester.view.physicalSize = const Size(360, 760);
     tester.view.devicePixelRatio = 1.0;
@@ -33,7 +35,11 @@ void main() {
     expect(find.byKey(const ValueKey('insight-dismiss')), findsNothing);
     expect(find.byIcon(Icons.chevron_right), findsNothing);
 
-    await tester.tap(banner);
+    await tester.ensureVisible(banner);
+    await tester.pump();
+    await tester.tap(
+      find.descendant(of: banner, matching: find.byType(Text)).first,
+    );
     // 常驻呼吸动画不会停，不能用 pumpAndSettle。
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('本月观察'), findsNothing);
@@ -60,7 +66,11 @@ void main() {
     expect(find.textContaining('本地计算 · 不联网'), findsOneWidget);
     expect(find.byKey(const ValueKey('insight-dismiss')), findsNothing);
 
-    await tester.tap(banner);
+    await tester.ensureVisible(banner);
+    await tester.pump();
+    await tester.tap(
+      find.descendant(of: banner, matching: find.byType(Text)).first,
+    );
     // 常驻呼吸动画不会停，不能用 pumpAndSettle。
     await tester.pump(const Duration(milliseconds: 500));
     expect(banner, findsOneWidget);

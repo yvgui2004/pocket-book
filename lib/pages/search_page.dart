@@ -445,16 +445,26 @@ class _SearchPageState extends State<SearchPage> {
           ),
         ),
       ),
-      onDismissed: (_) {
-        final name = e.name;
-        final amount = e.amount;
-        if (e.id != null) widget.app.deleteEntry(e.id!);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('已删除 $name ${money(amount)}'),
-            duration: const Duration(milliseconds: 1600),
-          ),
-        );
+      confirmDismiss: (_) async {
+        if (e.id == null) return false;
+        try {
+          await widget.app.deleteEntry(e.id!);
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('已删除 ${e.name} ${money(e.amount)}'),
+                duration: const Duration(milliseconds: 1600),
+              ),
+            );
+          }
+        } catch (_) {
+          if (mounted) {
+            ScaffoldMessenger.of(context)
+                .showSnackBar(const SnackBar(content: Text('删除失败，请再试一次')));
+          }
+        }
+        // AppState 只在持久化成功后重建列表，这里不再让 Dismissible 抢先删 UI。
+        return false;
       },
       child: InkWell(
         onTap: () => Navigator.pop(context, e.date),

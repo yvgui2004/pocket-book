@@ -1,3 +1,4 @@
+import 'amount.dart';
 import 'models.dart';
 
 /// 把「炒饭10 奶茶5」这类输入拆成条目。
@@ -18,8 +19,7 @@ List<ParseItem> parseInput(String text) {
     if (!RegExp(r'\d').hasMatch(tok)) {
       if (i + 1 < tokens.length &&
           RegExp(r'^\d+(\.\d+)?$').hasMatch(tokens[i + 1])) {
-        final amount = double.parse(tokens[i + 1]);
-        out.add(ParseItem(tok, amount, amount > 0));
+        out.add(_amountItem(tok, tokens[i + 1]));
         i++;
       } else {
         out.add(ParseItem(tok, 0, false));
@@ -29,22 +29,19 @@ List<ParseItem> parseInput(String text) {
 
     var m = RegExp(r'^(.*?)(\d+(?:\.\d+)?)$').firstMatch(tok);
     if (m != null && m.group(1)!.isNotEmpty) {
-      final amount = double.parse(m.group(2)!);
-      out.add(ParseItem(m.group(1)!, amount, amount > 0));
+      out.add(_amountItem(m.group(1)!, m.group(2)!));
       continue;
     }
 
     m = RegExp(r'^(\d+(?:\.\d+)?)([^\d]+)$').firstMatch(tok);
     if (m != null) {
-      final amount = double.parse(m.group(1)!);
-      out.add(ParseItem(m.group(2)!, amount, amount > 0));
+      out.add(_amountItem(m.group(2)!, m.group(1)!));
       continue;
     }
 
     m = RegExp(r'^(\d+(?:\.\d+)?)$').firstMatch(tok);
     if (m != null) {
-      final amount = double.parse(m.group(1)!);
-      out.add(ParseItem('未命名', amount, amount > 0));
+      out.add(_amountItem('未命名', m.group(1)!));
       continue;
     }
 
@@ -52,4 +49,9 @@ List<ParseItem> parseInput(String text) {
   }
 
   return out;
+}
+
+ParseItem _amountItem(String name, String raw) {
+  final amount = parseAmount(raw);
+  return ParseItem(name, amount ?? 0, amount != null);
 }

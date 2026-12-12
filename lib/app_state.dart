@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import 'agent/ai_config.dart';
+import 'amount.dart';
 import 'db.dart';
 import 'models.dart';
 
@@ -62,7 +63,7 @@ class AppState extends ChangeNotifier {
   Future<void> load() async {
     entries = await DB.loadEntries();
     final s = await DB.loadSettings();
-    budget = double.tryParse(s['budget'] ?? '') ?? 1200;
+    budget = parseAmount(s['budget'] ?? '') ?? 1200;
     themeMode = s['themeMode'] ?? 'auto';
     dayStartHour = int.tryParse(s['dayStartHour'] ?? '') ?? 7;
     nightStartHour = int.tryParse(s['nightStartHour'] ?? '') ?? 19;
@@ -312,30 +313,43 @@ class AppState extends ChangeNotifier {
     );
   }
 
-  /// 逐条按各自日期落库，支持一句话跨天。
-  Future<List<Entry>> addDrafts(List<DraftEntry> drafts) async {
-    final insert = _insert ?? DB.insertEntry;
-    final added = <Entry>[];
-    for (final d in drafts) {
-      final e = await insert(
-        Entry(name: d.name, amount: d.amount, date: d.date, source: d.source),
-      );
-      entries.add(e);
-      added.add(e);
+  Future<List<Entry>> _saveEntries(List<Entry> items) async {
+    final insert = _insert;
+    if (insert == null) return DB.insertEntries(items);
+
+    // 保留测试的单条替身；生产路径始终走上面的数据库事务。
+    final saved = <Entry>[];
+    for (final item in items) {
+      saved.add(await insert(item));
     }
-    notifyListeners();
+    return saved;
+  }
+
+  /// 按各自日期整批落库，支持一句话跨天；失败时内存也不留下部分记录。
+  Future<List<Entry>> addDrafts(List<DraftEntry> drafts) async {
+    final added = await _saveEntries([
+      for (final d in drafts)
+        Entry(name: d.name, amount: d.amount, date: d.date, source: d.source),
+    ]);
+    entries.addAll(added);
+    if (added.isNotEmpty) notifyListeners();
     return added;
   }
 
   /// 撤销刚记上的一批（只传 id，界面已经知道是哪些）。
   Future<void> deleteEntries(Iterable<int> ids) async {
     final wanted = ids.toSet();
-    entries.removeWhere((e) => wanted.contains(e.id));
-    notifyListeners();
-    final remove = _delete ?? DB.deleteEntry;
-    for (final id in wanted) {
-      await remove(id);
+    final remove = _delete;
+    if (remove == null) {
+      await DB.deleteEntries(wanted);
+    } else {
+      // 测试替身逐条执行；真实数据库走事务，并在全部成功后才改内存。
+      for (final id in wanted) {
+        await remove(id);
+      }
     }
+    entries.removeWhere((e) => wanted.contains(e.id));
+    if (wanted.isNotEmpty) notifyListeners();
   }
 
   /// 合并导入：同名、同金额、同日期、同来源视为重复，跳过。
@@ -345,39 +359,40 @@ class AppState extends ChangeNotifier {
         '${e.amount.toStringAsFixed(2)}|${e.source}';
 
     final seen = entries.map(keyOf).toSet();
-    final insert = _insert ?? DB.insertEntry;
-    var added = 0;
+    final unique = <Entry>[];
     var skipped = 0;
     for (final e in incoming) {
       if (!seen.add(keyOf(e))) {
         skipped++;
-        continue;
+      } else {
+        unique.add(e);
       }
-      final saved = await insert(
-        Entry(name: e.name, amount: e.amount, date: e.date, source: e.source),
-      );
-      entries.add(saved);
-      added++;
     }
-    if (added > 0) notifyListeners();
-    return (added: added, skipped: skipped);
+    final added = await _saveEntries(unique);
+    entries.addAll(added);
+    if (added.isNotEmpty) notifyListeners();
+    return (added: added.length, skipped: skipped);
   }
 
   /// 覆盖导入：清空现有记录后整批写入；给了预算就一起更新。
   Future<void> replaceEntries(List<Entry> incoming, {double? budget}) async {
+    final normalizedBudget = budget == null ? null : normalizeAmount(budget);
+    if (budget != null && normalizedBudget == null) {
+      throw ArgumentError.value(budget, 'budget', '金额必须有限且在允许范围内');
+    }
     final replace = _replace ?? DB.replaceAll;
     entries = await replace(incoming);
-    if (budget != null && budget > 0) {
-      this.budget = budget;
-      await _persist('budget', budget.toString());
+    if (normalizedBudget != null) {
+      this.budget = normalizedBudget;
+      await _persist('budget', normalizedBudget.toString());
     }
     notifyListeners();
   }
 
   Future<void> deleteEntry(int id) async {
+    await (_delete ?? DB.deleteEntry)(id);
     entries.removeWhere((e) => e.id == id);
     notifyListeners();
-    await DB.deleteEntry(id);
   }
 
   Future<void> _persist(String key, String value) async {
@@ -385,8 +400,12 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> setBudget(double v) async {
-    budget = v;
-    await _persist('budget', v.toString());
+    final normalized = normalizeAmount(v);
+    if (normalized == null) {
+      throw ArgumentError.value(v, 'value', '金额必须有限且在允许范围内');
+    }
+    await _persist('budget', normalized.toString());
+    budget = normalized;
     notifyListeners();
   }
 

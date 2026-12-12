@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../amount.dart';
 import '../models.dart';
 import 'ai_client.dart';
 import 'ai_config.dart';
@@ -87,8 +88,8 @@ List<DraftEntry> parseAiResponse(String raw, {required DateTime today}) {
 
     final rawAmount = item['amount'];
     if (rawAmount is! num) throw const AiParseException('条目缺少金额');
-    final amount = (rawAmount.toDouble() * 100).round() / 100;
-    if (amount <= 0 || amount > 1000000) {
+    final amount = normalizeAmount(rawAmount);
+    if (amount == null) {
       throw const AiParseException('金额不合法');
     }
 

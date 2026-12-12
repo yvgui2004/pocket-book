@@ -1,3 +1,5 @@
+import '../amount.dart';
+import '../date_parser.dart';
 import '../app_state.dart';
 import '../models.dart';
 
@@ -130,8 +132,7 @@ class LedgerTools {
                   'name': {'type': 'string', 'description': '账目名称，1-30 个字。'},
                   'amount': {
                     'type': 'number',
-                    'description':
-                        '金额，单位元，大于 0；返现、退款、优惠要先从支出里扣掉，填实际净支出。',
+                    'description': '金额，单位元，大于 0；返现、退款、优惠要先从支出里扣掉，填实际净支出。',
                   },
                   'date': {
                     'type': 'string',
@@ -305,28 +306,18 @@ class LedgerTools {
 
     final amountRaw = item['amount'];
     if (amountRaw is! num) throw const ToolException('amount 必须是数字');
-    final amount = amountRaw.toDouble();
-    if (!amount.isFinite || amount <= 0 || amount > 1000000) {
-      throw const ToolException('amount 需要大于 0 且不超过 1000000');
-    }
-    final rounded = (amount * 100).round() / 100;
-    if (rounded <= 0) {
-      throw const ToolException('amount 太小，至少 0.01');
+    final rounded = normalizeAmount(amountRaw);
+    if (rounded == null) {
+      throw const ToolException('amount 需要大于 0 且不超过 1000000，并精确到分');
     }
 
     final today = app.today;
     var date = today;
     final dateRaw = item['date'];
     if (dateRaw is String && dateRaw.trim().isNotEmpty) {
-      final text = dateRaw.trim();
-      final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(text);
-      if (m == null) throw const ToolException('date 需要 yyyy-MM-dd');
-      final y = int.parse(m.group(1)!);
-      final mo = int.parse(m.group(2)!);
-      final d = int.parse(m.group(3)!);
-      final parsed = DateTime(y, mo, d);
-      if (parsed.year != y || parsed.month != mo || parsed.day != d) {
-        throw const ToolException('date 不是有效日期');
+      final parsed = parseLedgerDate(dateRaw.trim());
+      if (parsed == null) {
+        throw const ToolException('date 需要 yyyy-MM-dd 且必须是有效日期');
       }
       date = parsed;
     } else if (dateRaw != null && dateRaw is! String) {

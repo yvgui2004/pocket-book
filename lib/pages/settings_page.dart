@@ -3,18 +3,56 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
+import '../amount.dart';
 import '../export.dart';
 import '../import.dart';
 import '../theme.dart';
 import 'ai_settings.dart';
 
-// 与 pubspec.yaml 的 version 保持一致
-const _appVersion = '1.0.25';
+const _appInfoChannel = MethodChannel('pocket_book/export');
 const _githubUrl = 'https://github.com/yvgui2004';
 const _githubLabel = 'github.com/yvgui2004';
 const _privacyUrl =
     'https://github.com/yvgui2004/pocket-book/blob/main/PRIVACY.md';
 const _email = '1493442405@qq.com';
+
+class _AppVersionText extends StatefulWidget {
+  const _AppVersionText();
+
+  @override
+  State<_AppVersionText> createState() => _AppVersionTextState();
+}
+
+class _AppVersionTextState extends State<_AppVersionText> {
+  late final Future<String> _version = _readVersion();
+
+  Future<String> _readVersion() async {
+    try {
+      final value = await _appInfoChannel.invokeMethod<String>(
+        'getVersionName',
+      );
+      if (value != null && value.isNotEmpty) return value;
+    } on MissingPluginException {
+      // 单元测试和非 Android 宿主没有这个通道。
+    } on PlatformException {
+      // 读取失败时显示未知，不退回一个可能过期的硬编码版本。
+    }
+    return '未知';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    return FutureBuilder<String>(
+      future: _version,
+      initialData: '…',
+      builder: (context, snapshot) => Text(
+        '版本 ${snapshot.data}',
+        style: TextStyle(fontSize: 13, color: c.sub),
+      ),
+    );
+  }
+}
 
 class SettingsPage extends StatelessWidget {
   final AppState app;
@@ -177,14 +215,7 @@ class SettingsPage extends StatelessWidget {
                 ]),
                 const SizedBox(height: 12),
                 _group(c, [
-                  _row(
-                    c,
-                    '关于',
-                    trailing: Text(
-                      '版本 $_appVersion',
-                      style: TextStyle(fontSize: 13, color: c.sub),
-                    ),
-                  ),
+                  _row(c, '关于', trailing: const _AppVersionText()),
                   _row(
                     c,
                     'GitHub',
@@ -520,8 +551,8 @@ class SettingsPage extends StatelessWidget {
           ),
           FilledButton(
             onPressed: () {
-              final v = double.tryParse(controller.text.trim());
-              Navigator.pop(ctx, v != null && v > 0 ? v : null);
+              final v = parseAmount(controller.text);
+              Navigator.pop(ctx, v);
             },
             child: const Text('保存'),
           ),

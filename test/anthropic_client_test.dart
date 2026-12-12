@@ -138,6 +138,122 @@ void main() {
     expect((messages[1]['content'] as List), hasLength(2));
   });
 
+  test('跨源 303 不转发 x-api-key，也不转发账本请求体', () async {
+    final seen = <http.Request>[];
+    final mock = MockClient((req) async {
+      seen.add(req);
+      if (seen.length == 1) {
+        return http.Response(
+          '',
+          303,
+          headers: {'location': 'https://other.example/v1/messages'},
+        );
+      }
+      return jsonResponse({
+        'content': [
+          {'type': 'text', 'text': '{"items":[]}'},
+        ],
+      });
+    });
+
+    final text = await AiClient(httpClient: mock).complete(
+      config: AiConfig.anthropic,
+      apiKey: 'test-secret',
+      system: 'sys',
+      user: '账本内容',
+    );
+
+    expect(text, '{"items":[]}');
+    expect(seen, hasLength(2));
+    expect(seen.first.headers['x-api-key'], 'test-secret');
+    expect(seen.last.method, 'GET');
+    expect(seen.last.body, isEmpty);
+    expect(seen.last.headers['x-api-key'], isNull);
+    expect(seen.last.headers['authorization'], isNull);
+  });
+
+  test('重定向从 HTTPS 降级到 HTTP 时拒绝发送下一跳', () async {
+    var calls = 0;
+    final mock = MockClient((req) async {
+      calls++;
+      return http.Response(
+        '',
+        303,
+        headers: {'location': 'http://localhost/v1/messages'},
+      );
+    });
+
+    await expectLater(
+      () => AiClient(httpClient: mock).complete(
+        config: AiConfig.anthropic,
+        apiKey: 'test-secret',
+        system: 'sys',
+        user: '账本内容',
+      ),
+      throwsA(
+        isA<AiException>().having((e) => e.message, 'message', contains('不安全')),
+      ),
+    );
+    expect(calls, 1);
+  });
+
+  test('同源 307 保留 POST 请求体和鉴权头', () async {
+    final seen = <http.Request>[];
+    final mock = MockClient((req) async {
+      seen.add(req);
+      if (seen.length == 1) {
+        return http.Response(
+          '',
+          307,
+          headers: {'location': 'https://api.anthropic.com/v1/messages-retry'},
+        );
+      }
+      return jsonResponse({
+        'content': [
+          {'type': 'text', 'text': '{"items":[]}'},
+        ],
+      });
+    });
+
+    final text = await AiClient(httpClient: mock).complete(
+      config: AiConfig.anthropic,
+      apiKey: 'test-secret',
+      system: 'sys',
+      user: '账本内容',
+    );
+
+    expect(text, '{"items":[]}');
+    expect(seen, hasLength(2));
+    expect(seen.last.method, 'POST');
+    expect(seen.last.body, contains('账本内容'));
+    expect(seen.last.headers['x-api-key'], 'test-secret');
+  });
+
+  test('跨源 307 在发送下一跳前拒绝', () async {
+    var calls = 0;
+    final mock = MockClient((_) async {
+      calls++;
+      return http.Response(
+        '',
+        307,
+        headers: {'location': 'https://other.example/v1/messages'},
+      );
+    });
+
+    await expectLater(
+      () => AiClient(httpClient: mock).complete(
+        config: AiConfig.anthropic,
+        apiKey: 'test-secret',
+        system: 'sys',
+        user: '账本内容',
+      ),
+      throwsA(
+        isA<AiException>().having((e) => e.message, 'message', contains('跨源')),
+      ),
+    );
+    expect(calls, 1);
+  });
+
   test('401 映射为 Key 无效', () async {
     final mock = MockClient((_) async => http.Response('{}', 401));
     expect(

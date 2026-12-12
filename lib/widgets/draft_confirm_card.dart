@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../amount.dart';
 import '../models.dart';
 import '../theme.dart';
 
@@ -7,6 +8,7 @@ import '../theme.dart';
 class DraftConfirmCard extends StatelessWidget {
   final List<DraftEntry> drafts;
   final String title;
+  final bool busy;
   final ValueChanged<int> onEdit;
   final ValueChanged<int> onDelete;
   final VoidCallback onCancel;
@@ -16,6 +18,7 @@ class DraftConfirmCard extends StatelessWidget {
     super.key,
     required this.drafts,
     this.title = 'AI 理解为',
+    this.busy = false,
     required this.onEdit,
     required this.onDelete,
     required this.onCancel,
@@ -50,7 +53,7 @@ class DraftConfirmCard extends StatelessWidget {
               ),
               const Spacer(),
               InkWell(
-                onTap: onCancel,
+                onTap: busy ? null : onCancel,
                 borderRadius: BorderRadius.circular(6),
                 child: Padding(
                   padding: const EdgeInsets.all(4),
@@ -75,7 +78,7 @@ class DraftConfirmCard extends StatelessWidget {
           Row(
             children: [
               TextButton(
-                onPressed: onCancel,
+                onPressed: busy ? null : onCancel,
                 style: TextButton.styleFrom(
                   minimumSize: const Size(0, 30),
                   padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -84,7 +87,7 @@ class DraftConfirmCard extends StatelessWidget {
               ),
               const Spacer(),
               FilledButton(
-                onPressed: onConfirm,
+                onPressed: busy ? null : onConfirm,
                 style: FilledButton.styleFrom(
                   backgroundColor: c.accentStrong,
                   minimumSize: const Size(0, 30),
@@ -93,13 +96,29 @@ class DraftConfirmCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(8),
                   ),
                 ),
-                child: Text(
-                  '记上 ${drafts.length} 笔',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (busy) ...[
+                      const SizedBox(
+                        width: 12,
+                        height: 12,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                    ],
+                    Text(
+                      '记上 ${drafts.length} 笔',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -111,7 +130,7 @@ class DraftConfirmCard extends StatelessWidget {
 
   Widget _row(BuildContext context, AppColors c, int index, DraftEntry d) {
     return InkWell(
-      onTap: () => onEdit(index),
+      onTap: busy ? null : () => onEdit(index),
       borderRadius: BorderRadius.circular(8),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
@@ -164,7 +183,7 @@ class DraftConfirmCard extends StatelessWidget {
             ),
             const SizedBox(width: 4),
             InkWell(
-              onTap: () => onDelete(index),
+              onTap: busy ? null : () => onDelete(index),
               borderRadius: BorderRadius.circular(5),
               child: Padding(
                 padding: const EdgeInsets.all(3),
@@ -241,7 +260,7 @@ class _DraftEditDialogState extends State<DraftEditDialog> {
       context,
       widget.draft.copyWith(
         name: _name.text.trim(),
-        amount: double.parse(_amount.text.trim()),
+        amount: parseAmount(_amount.text)!,
         date: _date,
       ),
     );
@@ -273,8 +292,8 @@ class _DraftEditDialogState extends State<DraftEditDialog> {
                 prefixText: '¥ ',
               ),
               validator: (v) {
-                final a = double.tryParse((v ?? '').trim());
-                if (a == null || a <= 0) return '金额要大于 0';
+                final a = parseAmount(v ?? '');
+                if (a == null) return '金额需大于 0、不超过 1000000 且精确到分';
                 return null;
               },
             ),

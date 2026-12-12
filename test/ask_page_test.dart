@@ -272,4 +272,134 @@ void main() {
 
     expect(find.text('AI 理解还没打开'), findsOneWidget);
   });
+
+  testWidgets('问账本确认期间重复点击只提交一次', (tester) async {
+    final gate = Completer<Entry>();
+    var calls = 0;
+    final app = testApp();
+    final delayedApp = AppState(
+      clock: () => DateTime(2026, 12, 4, 12),
+      insert: (e) {
+        calls++;
+        return gate.future;
+      },
+      saveSetting: (_, _) async {},
+    )..aiEnabled = true;
+    delayedApp.entries = List.of(app.entries);
+    final agent = FakeAgent(
+      (_) async => AskAnswer('已经准备好。', const [], [
+        DraftEntry(
+          name: '奶茶',
+          amount: 15,
+          date: DateTime(2026, 12, 4),
+          source: 'ai',
+        ),
+      ]),
+    );
+    await pumpAsk(tester, delayedApp, agent: agent);
+    await tester.tap(find.text('记一笔 20 元奶茶'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('记上 1 笔'));
+    await tester.pump();
+    await tester.tap(find.text('记上 1 笔'));
+    await tester.pump();
+
+    await tester.tap(find.text('取消'));
+    await tester.tap(find.text('奶茶'));
+    await tester.tap(find.byIcon(Icons.remove_circle_outline));
+    await tester.pump();
+
+    expect(find.text('记上 1 笔'), findsOneWidget);
+    expect(find.text('修改这一笔'), findsNothing);
+    expect(delayedApp.entries, hasLength(2));
+    expect(calls, 1);
+    gate.complete(
+      Entry(
+        id: 100,
+        name: '奶茶',
+        amount: 15,
+        date: DateTime(2026, 12, 4),
+        source: 'ai',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(delayedApp.entries, hasLength(3));
+  });
+
+  testWidgets('只有一条草稿时连续点删除不会越界', (tester) async {
+    final app = testApp();
+    final agent = FakeAgent(
+      (_) async => AskAnswer('已经准备好。', const [], [
+        DraftEntry(
+          name: '奶茶',
+          amount: 15,
+          date: DateTime(2026, 12, 4),
+          source: 'ai',
+        ),
+      ]),
+    );
+    await pumpAsk(tester, app, agent: agent);
+    await tester.tap(find.text('记一笔 20 元奶茶'));
+    await tester.pumpAndSettle();
+    expect(find.text('记上 1 笔'), findsOneWidget);
+
+    // 同一帧内第二次点击仍指向已删除的第 0 行。
+    await tester.tap(find.byIcon(Icons.remove_circle_outline));
+    await tester.tap(find.byIcon(Icons.remove_circle_outline));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('记上 1 笔'), findsNothing);
+    expect(app.entries, hasLength(2));
+  });
+
+  testWidgets('撤销按钮连续点击只删一次', (tester) async {
+    final gate = Completer<void>();
+    var deletes = 0;
+    final app = AppState(
+      clock: () => DateTime(2026, 12, 4, 12),
+      insert: (e) async => Entry(
+        id: ++_nextId,
+        name: e.name,
+        amount: e.amount,
+        date: e.date,
+        source: e.source,
+      ),
+      deleteEntry: (_) {
+        deletes++;
+        return gate.future;
+      },
+      saveSetting: (_, _) async {},
+    )..aiEnabled = true;
+    app.entries = [
+      Entry(id: 1, name: '食堂', amount: 300, date: DateTime(2026, 12, 1)),
+      Entry(id: 2, name: '奶茶', amount: 20, date: DateTime(2026, 12, 3)),
+    ];
+    final agent = FakeAgent(
+      (_) async => AskAnswer('已经准备好。', const [], [
+        DraftEntry(
+          name: '奶茶',
+          amount: 15,
+          date: DateTime(2026, 12, 4),
+          source: 'ai',
+        ),
+      ]),
+    );
+    await pumpAsk(tester, app, agent: agent);
+    await tester.tap(find.text('记一笔 20 元奶茶'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('记上 1 笔'));
+    await tester.pumpAndSettle();
+    expect(app.entries, hasLength(3));
+
+    await tester.tap(find.text('撤销'));
+    await tester.tap(find.text('撤销'));
+    await tester.pump();
+
+    expect(deletes, 1);
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(app.entries, hasLength(2));
+  });
 }
